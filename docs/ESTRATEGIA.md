@@ -62,7 +62,7 @@ Nota sobre a dica 2: o app fica na nuvem (Supabase), o que já atende a dica 13 
 8. **Renomear propaga** os `[[links]]`: ao mudar o título, atualiza o conteúdo das notas que linkavam para o nome antigo (dica 6).
 
 ### Fase 3: Rotinas automáticas (2 dias)
-9. **Rotas de rotina** em `src/routes/api/rotina.$tipo.ts`, protegidas por `authenticateCronRequest`:
+9. **Rotas de rotina** em `src/routes/api/public/rotina.$tipo.ts`, protegidas por `authenticateCronRequest`:
    - `manha`: briefing do dia na nota diária (já existe `generateBriefing`, só passa a ser agendado);
    - `fim-do-dia` (dica 9): consolida as capturas do dia na nota diária, com o que aconteceu, decisões, aprendizados e pendências para amanhã. Atualiza o Mapa e os índices tocados e roda a passada inteligente;
    - `faxina` às sextas (dica 10): procura títulos parecidos ou duplicados, índices desatualizados, notas longas sem resumo, sugestões paradas há mais de 14 dias, tarefas vencidas há mais de 30 dias e órfãs. Grava uma **nota "Faxina da semana"** com uma caixa por item. Nada é apagado sem você marcar.

@@ -6,8 +6,8 @@ const json = (status: number, body: unknown) =>
     headers: { "content-type": "application/json; charset=utf-8" },
   });
 
-// Rotinas agendadas (pg_cron → POST /api/rotina/<manha|fim-do-dia|faxina>, com o segredo do cron no Authorization).
-export const Route = createFileRoute("/api/rotina/$tipo")({
+// Rotinas agendadas (agendador do Lovable, que só chama /api/public → POST /api/public/rotina/<manha|fim-do-dia|faxina>, com o segredo do cron no Authorization).
+export const Route = createFileRoute("/api/public/rotina/$tipo")({
   server: {
     handlers: {
       POST: async ({ request, params }) => {
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/api/rotina/$tipo")({
             const r = await runRoutine(s.db, uid, params.tipo);
             results.push({ user: uid.slice(0, 8), ok: r.ok, ...(r.ok ? {} : { erro: r.error }) });
           } catch (e) {
-            console.error("api/rotina", params.tipo, uid, e);
+            console.error("api/public/rotina", params.tipo, uid, e);
             results.push({
               user: uid.slice(0, 8),
               ok: false,

@@ -31,7 +31,7 @@ import { Route as STokenRouteImport } from './routes/s.$token'
 import { Route as AppNotaIdRouteImport } from './routes/_app/nota.$id'
 import { Route as ApiAgendaTokenRouteImport } from './routes/api/agenda.$token'
 import { Route as ApiMcpTokenRouteImport } from './routes/api/mcp.$token'
-import { Route as ApiRotinaTipoRouteImport } from './routes/api/rotina.$tipo'
+import { Route as ApiPublicRotinaTipoRouteImport } from './routes/api/public/rotina.$tipo'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -142,9 +142,9 @@ const ApiMcpTokenRoute = ApiMcpTokenRouteImport.update({
   path: '/api/mcp/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiRotinaTipoRoute = ApiRotinaTipoRouteImport.update({
-  id: '/api/rotina/$tipo',
-  path: '/api/rotina/$tipo',
+const ApiPublicRotinaTipoRoute = ApiPublicRotinaTipoRouteImport.update({
+  id: '/api/public/rotina/$tipo',
+  path: '/api/public/rotina/$tipo',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -170,7 +170,7 @@ export interface FileRoutesByFullPath {
   '/nota/$id': typeof AppNotaIdRoute
   '/api/agenda/$token': typeof ApiAgendaTokenRoute
   '/api/mcp/$token': typeof ApiMcpTokenRoute
-  '/api/rotina/$tipo': typeof ApiRotinaTipoRoute
+  '/api/public/rotina/$tipo': typeof ApiPublicRotinaTipoRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -194,7 +194,7 @@ export interface FileRoutesByTo {
   '/nota/$id': typeof AppNotaIdRoute
   '/api/agenda/$token': typeof ApiAgendaTokenRoute
   '/api/mcp/$token': typeof ApiMcpTokenRoute
-  '/api/rotina/$tipo': typeof ApiRotinaTipoRoute
+  '/api/public/rotina/$tipo': typeof ApiPublicRotinaTipoRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -220,7 +220,7 @@ export interface FileRoutesById {
   '/_app/nota/$id': typeof AppNotaIdRoute
   '/api/agenda/$token': typeof ApiAgendaTokenRoute
   '/api/mcp/$token': typeof ApiMcpTokenRoute
-  '/api/rotina/$tipo': typeof ApiRotinaTipoRoute
+  '/api/public/rotina/$tipo': typeof ApiPublicRotinaTipoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -246,7 +246,7 @@ export interface FileRouteTypes {
     | '/nota/$id'
     | '/api/agenda/$token'
     | '/api/mcp/$token'
-    | '/api/rotina/$tipo'
+    | '/api/public/rotina/$tipo'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -270,7 +270,7 @@ export interface FileRouteTypes {
     | '/nota/$id'
     | '/api/agenda/$token'
     | '/api/mcp/$token'
-    | '/api/rotina/$tipo'
+    | '/api/public/rotina/$tipo'
   id:
     | '__root__'
     | '/'
@@ -295,7 +295,7 @@ export interface FileRouteTypes {
     | '/_app/nota/$id'
     | '/api/agenda/$token'
     | '/api/mcp/$token'
-    | '/api/rotina/$tipo'
+    | '/api/public/rotina/$tipo'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -307,7 +307,7 @@ export interface RootRouteChildren {
   STokenRoute: typeof STokenRoute
   ApiAgendaTokenRoute: typeof ApiAgendaTokenRoute
   ApiMcpTokenRoute: typeof ApiMcpTokenRoute
-  ApiRotinaTipoRoute: typeof ApiRotinaTipoRoute
+  ApiPublicRotinaTipoRoute: typeof ApiPublicRotinaTipoRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -466,11 +466,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMcpTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/rotina/$tipo': {
-      id: '/api/rotina/$tipo'
-      path: '/api/rotina/$tipo'
-      fullPath: '/api/rotina/$tipo'
-      preLoaderRoute: typeof ApiRotinaTipoRouteImport
+    '/api/public/rotina/$tipo': {
+      id: '/api/public/rotina/$tipo'
+      path: '/api/public/rotina/$tipo'
+      fullPath: '/api/public/rotina/$tipo'
+      preLoaderRoute: typeof ApiPublicRotinaTipoRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -521,7 +521,7 @@ const rootRouteChildren: RootRouteChildren = {
   STokenRoute: STokenRoute,
   ApiAgendaTokenRoute: ApiAgendaTokenRoute,
   ApiMcpTokenRoute: ApiMcpTokenRoute,
-  ApiRotinaTipoRoute: ApiRotinaTipoRoute,
+  ApiPublicRotinaTipoRoute: ApiPublicRotinaTipoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

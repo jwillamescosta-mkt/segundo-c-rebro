@@ -92,6 +92,20 @@ export default function GraphCanvas({
     charge?.strength(-repulsion);
     const link = g.d3Force("link") as unknown as { distance: (v: number) => void } | undefined;
     link?.distance(distance);
+    const tall = (wrap.current?.clientHeight ?? 0) > (wrap.current?.clientWidth ?? 0);
+    // Leve atração para o centro: sem ela, as notas soltas fogem e o resto fica minúsculo.
+    // Com a tela em pé, puxa menos na vertical, onde sobra espaço.
+    g.d3Force("centro", (alpha: number) => {
+      for (const n of data.nodes as (GNode & {
+        x?: number;
+        y?: number;
+        vx?: number;
+        vy?: number;
+      })[]) {
+        n.vx = (n.vx ?? 0) - (n.x ?? 0) * 0.12 * alpha;
+        n.vy = (n.vy ?? 0) - (n.y ?? 0) * (tall ? 0.06 : 0.12) * alpha;
+      }
+    });
     g.d3ReheatSimulation();
   }, [repulsion, distance, data]);
 
@@ -107,17 +121,29 @@ export default function GraphCanvas({
   useEffect(() => {
     focusAt.current = performance.now();
   }, [active]);
+  // Enquadra o grafo enquanto as notas se espalham e no fim; para assim que a pessoa mexe nele.
   const fitted = useRef(false);
+  const ticks = useRef(0);
   useEffect(() => {
     fitted.current = false;
+    ticks.current = 0;
   }, [data]);
+  const fit = (ms: number) => fg.current?.zoomToFit(ms, compact ? 20 : size.w < 768 ? 36 : 60);
+  const release = () => {
+    fitted.current = true;
+  };
   const glow = !reduced && nodes.length < 400; // shadowBlur custa caro em grafos grandes
   // Grafos grandes: sem pulsos em repouso e sem redesenho contínuo, só quando há uma nota em foco.
   const big = nodes.length > 1500;
   const calm = !!reduced || (big && !active);
 
   return (
-    <div ref={wrap} className="h-full w-full">
+    <div
+      ref={wrap}
+      className="h-full w-full"
+      onPointerDownCapture={release}
+      onWheelCapture={release}
+    >
       <ForceGraph2D<GNode, GLink>
         ref={fg}
         width={size.w}
@@ -127,10 +153,13 @@ export default function GraphCanvas({
         cooldownTicks={compact ? 120 : 300}
         cooldownTime={big ? 6000 : 15000}
         autoPauseRedraw={calm}
+        onEngineTick={() => {
+          if (!fitted.current && ++ticks.current % 10 === 0) fit(0);
+        }}
         onEngineStop={() => {
-          if (fitted.current || !fg.current) return;
+          if (fitted.current) return;
           fitted.current = true;
-          fg.current.zoomToFit(reduced ? 0 : 900, compact ? 20 : 60);
+          fit(reduced ? 0 : 900);
         }}
         nodeRelSize={4}
         nodeVal={(n) => 1 + Math.sqrt(n.degree) * 1.6}

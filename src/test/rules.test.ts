@@ -251,8 +251,8 @@ describe("agenda", () => {
 
 describe("wikilinks e tags", () => {
   it("extrai wikilinks com alias", () => {
-    expect(extractWikilinks("Ver [[PROLAV]] e [[Meta Ads (BM)|anúncios]] e [[prolav]]")).toEqual([
-      "prolav",
+    expect(extractWikilinks("Ver [[Padaria Aurora]] e [[Meta Ads (BM)|anúncios]] e [[padaria aurora]]")).toEqual([
+      "padaria aurora",
       "Meta Ads (BM)",
     ]);
   });
@@ -280,8 +280,8 @@ describe("exportação", () => {
   it("gera frontmatter e adiciona ligações faltantes como wikilinks", () => {
     const md = noteToMarkdown(
       {
-        title: "PROLAV",
-        content: "Ver [[Playbook PROLAV]]",
+        title: "Padaria Aurora",
+        content: "Ver [[Playbook Padaria Aurora]]",
         type: "cliente",
         tags: ["cliente"],
         summary: null,
@@ -289,11 +289,11 @@ describe("exportação", () => {
         created_at: "2026-11-09",
         updated_at: "2026-11-09",
       },
-      ["Playbook PROLAV", "Meta Ads (BM)"],
+      ["Playbook Padaria Aurora", "Meta Ads (BM)"],
     );
     expect(md).toContain("tipo: cliente");
     expect(md).toContain("- [[Meta Ads (BM)]]");
-    expect(md).not.toContain("- [[Playbook PROLAV]]");
+    expect(md).not.toContain("- [[Playbook Padaria Aurora]]");
   });
   it("escapa HTML na busca mantendo <mark>", () => {
     expect(safeHeadline("<b>x</b> <mark>y</mark>")).toBe("&lt;b&gt;x&lt;/b&gt; <mark>y</mark>");

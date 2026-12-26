@@ -6,7 +6,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { NOTE_TYPE_VALUES, extractHashtags, linkStatusForConfidence, mergeTags, normalizeTitle } from "./markdown-utils";
 import { syncWikilinks } from "./wikilink-sync";
-import { cleanTime, eventStatusForConfidence, localToTimestamptz } from "./tasks-utils";
+import {
+  cleanTime,
+  eventStatusForConfidence,
+  localToTimestamptz,
+  newTasksOnly,
+} from "./tasks-utils";
 import { SPLIT_KEY } from "./split-utils";
 import { coreContext } from "./core-context.server";
 import { withSmart } from "./smart-utils";
@@ -341,12 +346,21 @@ export async function runPipeline(db: DB, userId: string, noteId: string, mode: 
     await setProgress(db, noteId, "Analisando…");
     const today = todayContext();
     const core = await coreContext(db);
+    // Tarefas que a nota já tem (abertas e concluídas): a análise só acrescenta, nunca apaga nem altera.
+    const { data: existing, error: existingError } = await db
+      .from("tasks")
+      .select("text,done")
+      .eq("note_id", noteId);
+    if (existingError) throw new Error("Não foi possível ler as tarefas da nota. Tente de novo.");
+    const existingList = existing?.length
+      ? `\n\nTAREFAS QUE ESTA NOTA JÁ TEM:\n${existing.map((t) => `- ${t.text}${t.done ? " (concluída)" : ""}`).join("\n")}\nEm tasks, devolva só ações que NÃO estão nessa lista, mesmo que escritas com outras palavras. Se não houver ação nova, devolva a lista vazia.`
+      : "";
     const analysis = await chatTool<Analysis>(
       `Você organiza um segundo cérebro pessoal em português do Brasil. Hoje é ${today.human} (${today.iso}). ` +
         "Analise a nota e devolva título, resumo, tipo, tags, tarefas com datas reais (calcule datas relativas como 'quinta' ou 'amanhã' a partir de hoje; use a próxima ocorrência), compromissos de agenda e entidades. " +
         "Só crie tarefas quando houver uma ação concreta a fazer. Só crie compromissos quando houver data identificável; não invente horários. " +
         "Horários estão no fuso de Brasília.",
-      `${core ? `CONTEXTO ESSENCIAL DO USUÁRIO (para entender quem são as pessoas, clientes e projetos citados; não copie para a nota):\n${core}\n\n` : ""}Título atual: ${note.title}\n${linkTitle ? `Título da página: ${linkTitle}\n` : ""}${linkUnread ? "A página do link não pôde ser lida: baseie-se só no endereço e no que o usuário escreveu, sem inventar o conteúdo da página.\n" : ""}\nConteúdo:\n${content.slice(0, MAX_TEXT)}`,
+      `${core ? `CONTEXTO ESSENCIAL DO USUÁRIO (para entender quem são as pessoas, clientes e projetos citados; não copie para a nota):\n${core}\n\n` : ""}Título atual: ${note.title}\n${linkTitle ? `Título da página: ${linkTitle}\n` : ""}${linkUnread ? "A página do link não pôde ser lida: baseie-se só no endereço e no que o usuário escreveu, sem inventar o conteúdo da página.\n" : ""}\nConteúdo:\n${content.slice(0, MAX_TEXT)}${existingList}`,
       "salvar_analise",
       analysisSchema,
     );
@@ -368,11 +382,13 @@ export async function runPipeline(db: DB, userId: string, noteId: string, mode: 
       })
       .eq("id", noteId);
 
-    // Tasks: replace pending ones of this note
-    await db.from("tasks").delete().eq("note_id", noteId).eq("done", false);
-    const validTasks = (analysis.tasks ?? []).filter((t) => t.text?.trim());
+    // Tarefas: só entram as novas; as que já existem ficam como a pessoa deixou.
+    const validTasks = newTasksOnly(
+      analysis.tasks ?? [],
+      (existing ?? []).map((t) => t.text),
+    );
     if (validTasks.length) {
-      await db.from("tasks").insert(
+      const { error: insertError } = await db.from("tasks").insert(
         validTasks.map((t) => ({
           user_id: userId,
           note_id: noteId,
@@ -381,6 +397,8 @@ export async function runPipeline(db: DB, userId: string, noteId: string, mode: 
           due_time: t.due_date ? cleanTime(t.due_time) : null,
         })),
       );
+      if (insertError)
+        throw new Error("Não foi possível salvar as tarefas da nota. Tente de novo.");
     }
 
     // Events: replace suggestions of this note; keep confirmed ones (user may have accepted them)

@@ -255,9 +255,20 @@ export async function undoSplit(sourceId: string) {
 }
 
 export async function deleteNote(note: Pick<Note, "id" | "attachment_path">) {
-  if (note.attachment_path) await supabase.storage.from("anexos").remove([note.attachment_path]);
+  // A nota sai primeiro: se isso falhar, o anexo continua lá.
   const { error } = await supabase.from("notes").delete().eq("id", note.id);
   if (error) throw error;
+  if (!note.attachment_path) return;
+  // A nota já saiu; um arquivo que sobrou só vai para o log.
+  try {
+    const { error: fileError } = await supabase.storage
+      .from("anexos")
+      .remove([note.attachment_path]);
+    if (fileError)
+      console.error("Não foi possível apagar o anexo", note.attachment_path, fileError);
+  } catch (e) {
+    console.error("Não foi possível apagar o anexo", note.attachment_path, e);
+  }
 }
 
 export async function setLinkStatus(id: string, status: "aceita" | "rejeitada") {

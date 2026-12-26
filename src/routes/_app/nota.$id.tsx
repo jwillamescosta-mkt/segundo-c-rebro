@@ -14,6 +14,7 @@ import { ExpressButton } from "@/components/brain/ExpressButton";
 import { TypeIcon } from "@/components/brain/type-meta";
 import { typeLabel } from "@/lib/markdown-utils";
 import { CORE_TAG, isCoreNote } from "@/lib/core-utils";
+import { localDate } from "@/lib/tasks-utils";
 
 export const Route = createFileRoute("/_app/nota/$id")({
   head: () => ({ meta: [{ title: "Nota — Segundo Cérebro" }, { name: "description", content: "Nota do seu segundo cérebro." }] }),
@@ -89,7 +90,7 @@ function NoteEditor({ note }: { note: Note }) {
   }
 
   const points = splitChildren(notes, note.id);
-  const captures = note.type === "diario" && note.daily_date ? notes.filter((n) => n.id !== note.id && n.created_at.slice(0, 10) === note.daily_date) : [];
+  const captures = note.type === "diario" && note.daily_date ? notes.filter((n) => n.id !== note.id && localDate(n.created_at) === note.daily_date) : [];
 
   return (
     <div className="mx-auto max-w-4xl p-4 md:p-8">
@@ -112,7 +113,7 @@ function NoteEditor({ note }: { note: Note }) {
           {note.status === "pronta" && <ExpressButton noteId={note.id} />}
           <GenerateCardsButton noteId={note.id} />
           <Button size="sm" variant="ghost" className="h-6 gap-1 px-2 text-xs" disabled={note.status === "processando"} onClick={() => runProcess(note.id, "reanalyze")}><RefreshCw className="size-3" /> Reanalisar com IA</Button>
-          <button title="Excluir" onClick={async () => { if (!confirm("Excluir esta nota?")) return; await deleteNote(note); qc.invalidateQueries({ queryKey: ["notes"] }); navigate({ to: "/inicio" }); }} className="rounded p-1 hover:bg-secondary hover:text-destructive"><Trash2 className="size-3.5" /></button>
+          <button title="Excluir" onClick={async () => { if (!confirm("Excluir esta nota?")) return; try { await deleteNote(note); } catch { toast.error("Não consegui excluir a nota. Tente de novo."); return; } qc.invalidateQueries({ queryKey: ["notes"] }); navigate({ to: "/inicio" }); }} className="rounded p-1 hover:bg-secondary hover:text-destructive"><Trash2 className="size-3.5" /></button>
         </div>
       </div>
       {note.status === "erro" && (

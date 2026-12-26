@@ -1,3 +1,5 @@
+import { localDate } from "./tasks-utils";
+
 export const GOAL_AREAS = [
   { value: "profissional", label: "Profissional" },
   { value: "estudos", label: "Estudos" },
@@ -26,7 +28,8 @@ export function goalProgress(krs: { current: number; target: number }[], tasks: 
  */
 export function goalPace(progress: number, createdAt: string, targetDate: string | null, today: string) {
   if (!targetDate) return null;
-  const start = +new Date(createdAt.slice(0, 10));
+  // createdAt é um timestamp: vale o dia em Brasília. Uma data pura (YYYY-MM-DD) fica como está.
+  const start = +new Date(createdAt.length > 10 ? localDate(createdAt) : createdAt);
   const end = +new Date(targetDate);
   const now = +new Date(today);
   if (end <= start) return progress >= 1 ? "no ritmo" : "atrasada";

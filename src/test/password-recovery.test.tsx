@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const auth = vi.hoisted(() => ({
   resetPasswordForEmail: vi.fn(),
+  signInWithPassword: vi.fn(),
   updateUser: vi.fn(),
   getUser: vi.fn(),
   getSession: vi.fn(),
@@ -27,6 +28,7 @@ beforeEach(() => {
   auth.getUser.mockResolvedValue({ data: { user: { id: "test-user" } }, error: null });
   auth.resetPasswordForEmail.mockResolvedValue({ error: null });
   auth.updateUser.mockResolvedValue({ error: null });
+  auth.signInWithPassword.mockResolvedValue({ error: null });
   auth.verifyOtp.mockResolvedValue({ error: null });
   auth.exchangeCodeForSession.mockResolvedValue({ error: null });
 });
@@ -103,5 +105,49 @@ describe("Recuperação de senha", () => {
     render(<ResetPasswordPage />);
     await screen.findByText("Link inválido ou expirado");
     expect(auth.getUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("Entrada", () => {
+  it("não oferece criação de conta", () => {
+    render(<AuthPage />);
+    expect(screen.getByRole("heading", { name: "Entrar" })).toBeTruthy();
+    expect(screen.queryByText("Criar conta")).toBeNull();
+  });
+  it("entra com uma senha curta já existente", async () => {
+    render(<AuthPage />);
+    const senha = screen.getByLabelText("Senha");
+    expect(senha.hasAttribute("minlength")).toBe(false);
+    fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "teste@example.org" } });
+    fireEvent.change(senha, { target: { value: "abc12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+    await waitFor(() =>
+      expect(auth.signInWithPassword).toHaveBeenCalledWith({
+        email: "teste@example.org",
+        password: "abc12",
+      }),
+    );
+  });
+});
+
+describe("Tamanho da nova senha", () => {
+  async function salvar(senha: string) {
+    render(<ResetPasswordPage />);
+    const nova = await screen.findByLabelText("Nova senha");
+    expect(nova.getAttribute("minlength")).toBe("10");
+    fireEvent.change(nova, { target: { value: senha } });
+    fireEvent.change(screen.getByLabelText("Confirmar nova senha"), { target: { value: senha } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar nova senha" }));
+  }
+  it("recusa 9 caracteres", async () => {
+    await salvar("123456789");
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "A senha precisa ter pelo menos 10 caracteres.",
+    );
+    expect(auth.updateUser).not.toHaveBeenCalled();
+  });
+  it("aceita 10 caracteres", async () => {
+    await salvar("1234567890");
+    await waitFor(() => expect(auth.updateUser).toHaveBeenCalledWith({ password: "1234567890" }));
   });
 });

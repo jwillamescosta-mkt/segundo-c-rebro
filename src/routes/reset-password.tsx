@@ -84,8 +84,8 @@ export function ResetPasswordPage() {
       setError("As senhas não coincidem.");
       return;
     }
-    if (password.length < 6) {
-      setError("A senha precisa ter pelo menos 6 caracteres.");
+    if (password.length < 10) {
+      setError("A senha precisa ter pelo menos 10 caracteres.");
       return;
     }
     setBusy(true);
@@ -155,13 +155,17 @@ export function ResetPasswordPage() {
                 <Label htmlFor="new-password">Nova senha</Label>
                 <Input
                   id="new-password"
+                  aria-describedby="new-password-hint"
                   type="password"
                   autoComplete="new-password"
-                  minLength={6}
+                  minLength={10}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
+                <p id="new-password-hint" className="text-xs text-muted-foreground">
+                  Use pelo menos 10 caracteres.
+                </p>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="confirm-password">Confirmar nova senha</Label>
@@ -169,7 +173,7 @@ export function ResetPasswordPage() {
                   id="confirm-password"
                   type="password"
                   autoComplete="new-password"
-                  minLength={6}
+                  minLength={10}
                   required
                   value={confirmation}
                   onChange={(e) => setConfirmation(e.target.value)}

@@ -26,15 +26,12 @@ function traduzErro(msg: string) {
   if (/invalid login/i.test(msg)) return "E-mail ou senha incorretos.";
   if (/email not confirmed/i.test(msg))
     return "Confirme seu e-mail antes de entrar (veja sua caixa de entrada).";
-  if (/already registered/i.test(msg)) return "Este e-mail já tem conta. Entre com sua senha.";
-  if (/password/i.test(msg) && /6/.test(msg)) return "A senha precisa ter pelo menos 6 caracteres.";
-  if (/weak|pwned|leaked/i.test(msg)) return "Senha fraca ou vazada. Escolha outra.";
   return msg;
 }
 
 export function AuthPage() {
   const nav = useNavigate();
-  const [mode, setMode] = useState<"entrar" | "criar" | "recuperar">("entrar");
+  const [mode, setMode] = useState<"entrar" | "recuperar">("entrar");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -59,17 +56,9 @@ export function AuthPage() {
         });
         if (error) throw error;
         setSent(true);
-      } else if (mode === "entrar") {
+      } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-      } else {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: window.location.origin + "/inicio" },
-        });
-        if (error) throw error;
-        if (!data.session) setSent(true);
       }
     } catch (err) {
       toast.error(traduzErro(err instanceof Error ? err.message : String(err)));
@@ -95,18 +84,8 @@ export function AuthPage() {
           <div className="rounded-lg border bg-panel p-5 text-sm">
             <p className="font-medium">Confira seu e-mail</p>
             <p className="mt-1 text-muted-foreground">
-              {mode === "recuperar" ? (
-                <>
-                  Se existe uma conta com <span className="text-foreground">{email}</span>, você
-                  receberá um link para definir uma nova senha. Confira também o spam.
-                </>
-              ) : (
-                <>
-                  Enviamos um link de confirmação para{" "}
-                  <span className="text-foreground">{email}</span>. Depois de confirmar, você entra
-                  direto no seu cérebro.
-                </>
-              )}
+              Se existe uma conta com <span className="text-foreground">{email}</span>, você
+              receberá um link para definir uma nova senha. Confira também o spam.
             </p>
             <Button
               variant="ghost"
@@ -121,27 +100,7 @@ export function AuthPage() {
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-4 rounded-lg border bg-panel p-5">
-            {mode === "recuperar" ? (
-              <h2 className="font-medium">Recuperar senha</h2>
-            ) : (
-              <div className="grid grid-cols-2 gap-1 rounded-md bg-background p-1 text-sm">
-                {(["entrar", "criar"] as const).map((m) => (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    key={m}
-                    onClick={() => {
-                      setMode(m);
-                      setPassword("");
-                    }}
-                    disabled={busy}
-                    className={`rounded px-2 py-1.5 transition-colors ${mode === m ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-                  >
-                    {m === "entrar" ? "Entrar" : "Criar conta"}
-                  </Button>
-                ))}
-              </div>
-            )}
+            <h2 className="font-medium">{mode === "recuperar" ? "Recuperar senha" : "Entrar"}</h2>
             <div className="space-y-1.5">
               <Label htmlFor="email">E-mail</Label>
               <Input
@@ -159,9 +118,8 @@ export function AuthPage() {
                 <Input
                   id="password"
                   type="password"
-                  autoComplete={mode === "entrar" ? "current-password" : "new-password"}
+                  autoComplete="current-password"
                   required
-                  minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
@@ -169,26 +127,20 @@ export function AuthPage() {
             )}
             <Button type="submit" className="w-full" disabled={busy}>
               {busy && <Loader2 className="size-4 animate-spin" />}
-              {mode === "recuperar"
-                ? "Enviar link de recuperação"
-                : mode === "entrar"
-                  ? "Entrar"
-                  : "Criar conta"}
+              {mode === "recuperar" ? "Enviar link de recuperação" : "Entrar"}
             </Button>
-            {mode !== "criar" && (
-              <Button
-                type="button"
-                variant="link"
-                className="w-full"
-                disabled={busy}
-                onClick={() => {
-                  setMode(mode === "recuperar" ? "entrar" : "recuperar");
-                  setPassword("");
-                }}
-              >
-                {mode === "recuperar" ? "Voltar para entrar" : "Esqueci minha senha"}
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="link"
+              className="w-full"
+              disabled={busy}
+              onClick={() => {
+                setMode(mode === "recuperar" ? "entrar" : "recuperar");
+                setPassword("");
+              }}
+            >
+              {mode === "recuperar" ? "Voltar para entrar" : "Esqueci minha senha"}
+            </Button>
           </form>
         )}
         <p className="mt-4 text-center text-xs text-muted-foreground">

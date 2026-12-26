@@ -18,7 +18,7 @@ export function askTerms(text: string, max = 10) {
 
 /**
  * Busca em grafo: às notas encontradas na busca de texto, soma as vizinhas ligadas (ligações aceitas),
- * na ordem dos resultados. Assim uma pergunta sobre "PROLAV" também traz o playbook e as pessoas ligadas,
+ * na ordem dos resultados. Assim uma pergunta sobre "Padaria Aurora" também traz o playbook e as pessoas ligadas,
  * mesmo quando elas não repetem a palavra.
  */
 export function expandWithNeighbors(

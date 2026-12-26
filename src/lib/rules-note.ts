@@ -17,7 +17,7 @@ Ligada a [[Segundo Cérebro]]. Releia antes de capturar algo sensível.
 - **Aprendizados** de vídeos, aulas, livros e conversas, com as minhas palavras.
 - **Material do desafio**: ideias de vídeo, o que gravei e o que aprendi em cada dia.
 - **Links, prints e PDFs**, com uma linha dizendo por que guardei.
-- **Tarefas ditas por áudio**, como "ligar para a Vanine quinta".
+- **Tarefas ditas por áudio**, como "ligar para a Marina quinta".
 
 ## O que não colocar
 - **Senhas, chaves de API e códigos de verificação.** Usar um gerenciador de senhas.

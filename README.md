@@ -29,7 +29,7 @@ Ao enviar, a nota é criada com status 'processando' e aparece na hora; uma Edge
 - Imagem → descrição detalhada + todo texto visível (OCR). Mostrar a imagem no topo da nota.
 - PDF/DOCX/TXT → extrair o texto (limitar a ~30 mil caracteres) e resumir.
 - Link → buscar a página (fetch na Edge Function), extrair título, descrição, imagem og e o texto principal; resumir.
-- Depois, análise com IA retornando JSON estruturado (tool calling): title, summary (2-3 frases), type, tags (3-6, minúsculas), tarefas com datas detectadas (ex.: "ligar para a Vanine quinta" → tarefa com data real calculada a partir de hoje), e entidades (pessoas, clientes, projetos).
+- Depois, análise com IA retornando JSON estruturado (tool calling): title, summary (2-3 frases), type, tags (3-6, minúsculas), tarefas com datas detectadas (ex.: "ligar para a Marina quinta" → tarefa com data real calculada a partir de hoje), e entidades (pessoas, clientes, projetos).
 - Ligações: enviar à IA a lista das notas existentes (id, título, resumo, tags; até as 150 mais recentes/relevantes por sobreposição de tags e palavras) e pedir até 6 notas relacionadas com motivo curto e confiança 0–1. Gravar como links status 'sugerida'. Confiança ≥ 0.85 já entra como 'aceita'.
 - Ao final, status 'pronta'. Em caso de falha, status 'erro' com botão "Tentar de novo".
 Mostrar o progresso com um indicador sutil na nota ("Transcrevendo…", "Analisando…", "Encontrando conexões…"), atualizado via Realtime.
@@ -58,12 +58,7 @@ Mostrar o progresso com um indicador sutil na nota ("Transcrevendo…", "Analisa
 - Exportar tudo: baixar um .zip com uma pasta de arquivos .md (frontmatter com tipo, tags, datas; links como [[wikilinks]]), compatível com abrir no Obsidian.
 
 ## Dados iniciais
-No primeiro login, criar automaticamente estas notas (já com tipo e tags) e as ligações aceitas indicadas, para o grafo não começar vazio:
-- Clientes: "PROLAV" (higienização de estofados, Maceió), "Organize Consultoria" (RH, parceria com percentual), "Center Frios / 381 Distribuidora" (trabalho CLT), "Vanine, arquiteta" (negociação), "Clínica de fisioterapia" (proposta enviada), "Aida, fotógrafa" (proposta enviada).
-- Projetos/áreas: "Consultoria de marketing", "Desafio 100 vídeos", "Segundo Cérebro", "Meta Ads (BM)", "Google Ads (MCC)".
-- Conhecimento: "Playbook PROLAV", "Kit de marca PROLAV", "Fluxo Lovable → GitHub → Antigravity", "Precificação de consultoria", "Nicho: arquitetos de alto padrão".
-- Ideias: "App de recibos e contratos para autônomos", "E-book / produto digital", "Vídeo: 3 erros de marketing de pequenas empresas".
-- Ligações: PROLAV↔Consultoria de marketing, PROLAV↔Playbook PROLAV, PROLAV↔Kit de marca PROLAV, PROLAV↔Meta Ads (BM), PROLAV↔Google Ads (MCC), Organize↔Consultoria de marketing, Vanine↔Nicho: arquitetos de alto padrão, Vanine↔Precificação de consultoria, Clínica↔Precificação de consultoria, Aida↔Precificação de consultoria, Desafio 100 vídeos↔Vídeo: 3 erros…, Consultoria de marketing↔Precificação de consultoria, Segundo Cérebro↔Fluxo Lovable → GitHub → Antigravity, App de recibos↔Fluxo Lovable → GitHub → Antigravity.
+Uma conta nova começa vazia, exceto pelas notas "Regras do meu cérebro" e "Quem sou eu". Nomes reais de clientes, pessoas e empresas não podem entrar em exemplos nem em dados iniciais; use sempre nomes fictícios.
 
 ## Qualidade
 - Código organizado em componentes, tipado, com estados de carregamento e vazios bem desenhados, toasts de erro claros em português, e limites de tamanho de upload (áudio 25 MB, arquivos 20 MB, imagens 10 MB).

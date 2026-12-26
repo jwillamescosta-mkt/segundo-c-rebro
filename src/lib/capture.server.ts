@@ -5,6 +5,7 @@ import {
   HOURLY_LIMIT,
   MAX_TEXT,
   PENDING_PROGRESS,
+  VIA_KEY,
   firstUrl,
   parseBearer,
   sha256Hex,
@@ -46,7 +47,7 @@ export async function authorizeCapture(token: string | null): Promise<CaptureAut
     .from("notes")
     .select("id", { count: "exact", head: true })
     .eq("user_id", tok.user_id)
-    .contains("tags", ["atalho"])
+    .eq(`entities->>${VIA_KEY}`, "atalho")
     .gte("created_at", since);
   if ((count ?? 0) >= HOURLY_LIMIT) return fail(429, "Muitas capturas nesta hora. Tente mais tarde.");
   return { uid: tok.user_id, tokenId: tok.id };
@@ -82,7 +83,8 @@ export async function storeCapture({ uid, tokenId }: CaptureAuth, rawText: strin
     progress: PENDING_PROGRESS,
     type: "ideia",
     tags: ["atalho"],
-    entities: {},
+    // A IA troca as tags ao organizar; esta marca fica, e é por ela que o limite por hora conta.
+    entities: { [VIA_KEY]: "atalho" },
   });
   if (error) {
     if (attachment_path) await supabaseAdmin.storage.from("anexos").remove([attachment_path]);

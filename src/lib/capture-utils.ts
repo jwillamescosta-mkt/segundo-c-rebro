@@ -6,6 +6,8 @@ export const PENDING_PROGRESS = "Na fila (Atalho)…";
 export const CAPTURE_OK = "Capturado no seu Segundo Cérebro ✓";
 export const MAX_TEXT = 20000;
 export const HOURLY_LIMIT = 60;
+/** Marca, em `entities`, das notas que chegaram de fora do app (Atalho e conector). */
+export const VIA_KEY = "via";
 export const FILE_LIMITS = { audio: 25 * 1024 * 1024, imagem: 10 * 1024 * 1024, arquivo: 20 * 1024 * 1024 };
 
 /** Token novo: prefixo + 32 bytes aleatórios em base64url. */

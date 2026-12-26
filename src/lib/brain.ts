@@ -167,11 +167,6 @@ export async function saveReview(id: string, patch: Pick<Card, "due" | "interval
   if (error) throw error;
 }
 
-export async function deleteCard(id: string) {
-  const { error } = await supabase.from("cards").delete().eq("id", id);
-  if (error) throw error;
-}
-
 export function fetchAllCards() {
   return fetchAll<Card>((a, b) => supabase.from("cards").select("*").order("created_at").range(a, b) as never);
 }

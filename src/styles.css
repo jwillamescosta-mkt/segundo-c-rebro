@@ -46,14 +46,6 @@
   --color-type-referencia: var(--type-referencia);
   --color-type-diario: var(--type-diario);
   --color-type-aprendizado: var(--type-aprendizado);
-  --color-sidebar: var(--panel);
-  --color-sidebar-foreground: var(--foreground);
-  --color-sidebar-primary: var(--primary);
-  --color-sidebar-primary-foreground: var(--primary-foreground);
-  --color-sidebar-accent: var(--accent);
-  --color-sidebar-accent-foreground: var(--accent-foreground);
-  --color-sidebar-border: var(--border);
-  --color-sidebar-ring: var(--ring);
 }
 
 /* Dark is the default theme: "cosmos", o azul profundo do grafo 3D. --background = theme-color do iPhone (#0c1124). */

@@ -4,7 +4,7 @@ import { describeError } from "./audio-utils";
 import JSZip from "jszip";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
-import { NOTE_TYPE_VALUES, extractHashtags, linkStatusForConfidence, mergeTags, normalizeTitle } from "./markdown-utils";
+import { NOTE_TYPE_VALUES, extractHashtags, mergeTags, normalizeTitle } from "./markdown-utils";
 import { syncWikilinks } from "./wikilink-sync";
 import {
   cleanTime,
@@ -217,40 +217,10 @@ const analysisSchema = {
   required: ["title", "summary", "type", "tags", "tasks", "entities"],
 };
 
-const linksSchema = {
-  type: "object",
-  properties: {
-    links: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          id: { type: "string" },
-          reason: { type: "string", description: "Motivo curto (até 120 caracteres)." },
-          confidence: { type: "number", minimum: 0, maximum: 1 },
-        },
-        required: ["id", "reason", "confidence"],
-      },
-    },
-  },
-  required: ["links"],
-};
-
 /** Marcas do app em `entities` que a análise não pode apagar: a origem da separação e a captura externa. */
 function keptMarks(entities: unknown) {
   const e = (entities as Record<string, unknown> | null) ?? {};
   return Object.fromEntries([SPLIT_KEY, VIA_KEY].filter((k) => e[k]).map((k) => [k, e[k]]));
-}
-
-export function words(s: string) {
-  return new Set(
-    s
-      .toLocaleLowerCase("pt-BR")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .split(/[^a-z0-9]+/)
-      .filter((w) => w.length > 3),
-  );
 }
 
 export async function runPipeline(db: DB, userId: string, noteId: string, mode: "full" | "reanalyze") {
@@ -425,5 +395,3 @@ export async function runPipeline(db: DB, userId: string, noteId: string, mode: 
     return { ok: false as const, error: message };
   }
 }
-
-export { normalizeTitle };

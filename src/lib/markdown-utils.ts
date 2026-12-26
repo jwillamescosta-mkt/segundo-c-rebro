@@ -111,10 +111,6 @@ export function safeHeadline(h: string) {
     .replace(/&lt;\/mark&gt;/g, "</mark>");
 }
 
-export function isUrl(s: string) {
-  return /^https?:\/\/[^\s]+$/i.test(s.trim());
-}
-
 /** Troca o alvo de [[Antigo]], [[Antigo#seção]] e [[Antigo|apelido]] por [[Novo...]], preservando seção e apelido. */
 export function replaceWikilinkTarget(md: string, oldTitle: string, newTitle: string) {
   const old = normalizeTitle(oldTitle);

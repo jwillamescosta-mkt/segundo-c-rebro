@@ -56,18 +56,6 @@ export function useBrain() {
   };
 }
 
-/** Accepted (non-rejected) neighbors helper. */
-export function neighborsOf(id: string, links: Link[], includeSuggested = false) {
-  const s = new Set<string>();
-  for (const l of links) {
-    if (l.status === "rejeitada") continue;
-    if (l.status === "sugerida" && !includeSuggested) continue;
-    if (l.source_note_id === id) s.add(l.target_note_id);
-    if (l.target_note_id === id) s.add(l.source_note_id);
-  }
-  return s;
-}
-
 export function orphanNotes<T extends Pick<Note, "id" | "type">>(notes: T[], links: Link[]) {
   const linked = new Set<string>();
   for (const l of links) {

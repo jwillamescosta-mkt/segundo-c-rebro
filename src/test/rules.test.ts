@@ -251,10 +251,9 @@ describe("agenda", () => {
 
 describe("wikilinks e tags", () => {
   it("extrai wikilinks com alias", () => {
-    expect(extractWikilinks("Ver [[Padaria Aurora]] e [[Meta Ads (BM)|anúncios]] e [[padaria aurora]]")).toEqual([
-      "padaria aurora",
-      "Meta Ads (BM)",
-    ]);
+    expect(
+      extractWikilinks("Ver [[Padaria Aurora]] e [[Meta Ads (BM)|anúncios]] e [[padaria aurora]]"),
+    ).toEqual(["padaria aurora", "Meta Ads (BM)"]);
   });
   it("extrai #tags e ignora títulos markdown", () => {
     expect(extractHashtags("# Título\nTexto #Cliente e #maceio")).toEqual(["cliente", "maceio"]);

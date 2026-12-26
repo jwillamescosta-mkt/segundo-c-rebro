@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { createManualLink, fetchContents, findMentions, setLinkStatus, setSharing, setTaskDone, updateNote, type NoteMeta } from "@/lib/brain";
-import { NOTE_TYPES, mergeTags, normalizeTitle } from "@/lib/markdown-utils";
+import { NOTE_TYPES, mergeTags } from "@/lib/markdown-utils";
 import { formatDateBR } from "@/lib/tasks-utils";
 import { localNeighborhood, buildGraph } from "@/lib/graph-data";
 import { useBrain } from "./app-context";

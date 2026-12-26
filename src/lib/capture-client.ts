@@ -79,9 +79,3 @@ export async function saveCapture(text: string, file: File | null, id: string = 
     throw e;
   }
 }
-
-/** Erro de rede (sem sinal), e não de validação: vale guardar para enviar depois. */
-export function isNetworkError(e: unknown) {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
-  return e instanceof TypeError || (e instanceof Error && /fetch|network|load failed|conex/i.test(e.message));
-}

@@ -35,6 +35,7 @@ import {
   type NoteMeta,
 } from "@/lib/brain";
 import { ensureProfileNote, ensureRulesNote } from "@/lib/rules-note";
+import { isDeviceCopy } from "@/lib/offline-data";
 import { processNote } from "@/lib/process.functions";
 
 interface Ctx {
@@ -163,8 +164,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
           qc.setQueryData<NoteMeta[]>(["notes"], (old) =>
             old?.map((n) => (n.id === row.id ? { ...n, ...meta } : n)),
           );
-          qc.setQueryData<Note | null>(["note", row.id], (old) =>
-            old ? { ...old, ...meta, content: content ?? old.content } : old,
+          // Aviso sem o texto: o conteúdo continua o antigo, então o horário da leitura também
+          // (senão uma cópia do aparelho passaria por recém-lida e poderia ser editada).
+          const readAt = qc.getQueryState(["note", row.id])?.dataUpdatedAt;
+          qc.setQueryData<Note | null>(
+            ["note", row.id],
+            (old) => (old ? { ...old, ...meta, content: content ?? old.content } : old),
+            content == null && readAt !== undefined ? { updatedAt: readAt } : undefined,
           );
         } else soon("notes");
       })
@@ -198,7 +204,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const t = setInterval(() => setClock((c) => c + 1), 60_000);
     return () => clearInterval(t);
   }, []);
-  const pending = useQuery(notesQuery).data?.filter((n) => needsProcessing(n));
+  const list = useQuery(notesQuery);
+  // Com a lista que veio do aparelho a IA não é chamada: pode estar velha, ou sem internet.
+  const fromServer = !!list.data && !isDeviceCopy(notesQuery.queryKey, list.dataUpdatedAt);
+  const pending = fromServer ? list.data?.filter((n) => needsProcessing(n)) : undefined;
   const pendingKey = pending?.map((n) => n.id).join(",") ?? "";
   const started = useRef(new Set<string>());
   useEffect(() => {
@@ -247,17 +256,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
       toast.info("Sem internet. O que você capturar fica guardado neste aparelho.", {
         id: "sem-internet",
       });
+    // Voltou a conexão: relê tudo (quem abriu sem internet ainda está com a cópia do aparelho).
+    const reread = () => void qc.invalidateQueries();
+    window.addEventListener("online", reread);
     window.addEventListener("online", kick);
     window.addEventListener("offline", offline);
     document.addEventListener("visibilitychange", onVisible);
     const t = setInterval(kick, 30_000);
     return () => {
+      window.removeEventListener("online", reread);
       window.removeEventListener("online", kick);
       window.removeEventListener("offline", offline);
       document.removeEventListener("visibilitychange", onVisible);
       clearInterval(t);
     };
-  }, [flushOutbox]);
+  }, [flushOutbox, qc]);
 
   // Ctrl/Cmd+K
   useEffect(() => {
@@ -346,10 +359,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   runSmartRef.current = runSmart;
 
   useEffect(() => {
-    if (!shouldAutoRun(pendingSmart, threshold) || busyNow || smartRunning.current) return;
+    if (!fromServer || busyNow || smartRunning.current) return;
+    if (!shouldAutoRun(pendingSmart, threshold)) return;
     if (blockedAt.current !== null && pendingSmart <= blockedAt.current) return;
     void runSmart();
-  }, [pendingSmart, threshold, busyNow, runSmart]);
+  }, [fromServer, pendingSmart, threshold, busyNow, runSmart]);
 
   return (
     <AppCtx.Provider

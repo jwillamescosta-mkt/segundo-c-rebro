@@ -30,7 +30,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { clearBackupsOnSignOut } from "@/lib/draft-backup";
+import { forgetDevice, storedUserId } from "@/lib/offline-data";
 import { cn } from "@/lib/utils";
 import { NOTE_TYPES, safeHeadline } from "@/lib/markdown-utils";
 import { getOrCreateDaily, type NoteMeta as Note } from "@/lib/brain";
@@ -399,8 +399,13 @@ export function Sidebar() {
         </span>
         <button
           onClick={() =>
-            supabase.auth.signOut().then(() => {
-              clearBackupsOnSignOut();
+            supabase.auth.signOut().then(async ({ error }) => {
+              // Sem internet o acesso continua guardado: não dá para dizer que saiu.
+              if (error && storedUserId())
+                return void toast.error(
+                  "Não consegui sair agora. Confira a internet e tente de novo.",
+                );
+              await forgetDevice();
               window.location.href = "/entrar";
             })
           }

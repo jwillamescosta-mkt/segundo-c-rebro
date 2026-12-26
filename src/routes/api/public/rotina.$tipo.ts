@@ -19,26 +19,33 @@ export const Route = createFileRoute("/api/public/rotina/$tipo")({
           return json(404, { ok: false, mensagem: "Rotina desconhecida." });
         const { activeUserIds, userSession } = await import("@/lib/routine-session.server");
         const { runRoutine } = await import("@/lib/routines.server");
-        const results: { user: string; ok: boolean; erro?: string }[] = [];
-        for (const uid of await activeUserIds()) {
-          let end: (() => Promise<void>) | null = null;
-          try {
-            const s = await userSession(uid);
-            end = s.end;
-            const r = await runRoutine(s.db, uid, params.tipo);
-            results.push({ user: uid.slice(0, 8), ok: r.ok, ...(r.ok ? {} : { erro: r.error }) });
-          } catch (e) {
-            console.error("api/public/rotina", params.tipo, uid, e);
-            results.push({
-              user: uid.slice(0, 8),
-              ok: false,
-              erro: e instanceof Error ? e.message : "erro",
-            });
-          } finally {
-            await end?.();
+        const { tipo } = params;
+        const run = async () => {
+          const results: { user: string; ok: boolean; erro?: string }[] = [];
+          for (const uid of await activeUserIds()) {
+            let end: (() => Promise<void>) | null = null;
+            try {
+              const s = await userSession(uid);
+              end = s.end;
+              const r = await runRoutine(s.db, uid, tipo);
+              results.push({ user: uid.slice(0, 8), ok: r.ok, ...(r.ok ? {} : { erro: r.error }) });
+            } catch (e) {
+              console.error("api/public/rotina", tipo, uid, e);
+              results.push({
+                user: uid.slice(0, 8),
+                ok: false,
+                erro: e instanceof Error ? e.message : "erro",
+              });
+            } finally {
+              await end?.();
+            }
           }
-        }
-        return json(200, { ok: results.every((r) => r.ok), rotina: params.tipo, results });
+          return { ok: results.every((r) => r.ok), rotina: tipo, results };
+        };
+        // Se o agendador desligar antes do fim, a hospedagem ainda dá um tempo para o trabalho terminar.
+        const work = run();
+        (request as Request & { waitUntil?: (p: Promise<unknown>) => void }).waitUntil?.(work);
+        return json(200, await work);
       },
     },
   },

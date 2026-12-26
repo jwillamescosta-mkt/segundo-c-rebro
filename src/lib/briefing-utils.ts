@@ -22,3 +22,10 @@ export function upsertSection(content: string, heading: string, body: string) {
 export function demoteHeadings(md: string) {
   return md.replace(/^#{1,2} /gm, "### ");
 }
+
+/** Lista curta para o texto sem IA: mostra os primeiros itens e conta o resto. */
+export function shortList(rows: string[], empty: string, max = 8) {
+  if (!rows.length) return empty;
+  const extra = rows.length - max;
+  return [...rows.slice(0, max), ...(extra > 0 ? [`- e mais ${extra}`] : [])].join("\n");
+}

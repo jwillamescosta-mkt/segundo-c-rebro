@@ -5,7 +5,9 @@ import { chatText, todayContext } from "./pipeline.server";
 import { syncWikilinks } from "./wikilink-sync";
 import { goalsContext } from "./goals.server";
 import { coreContext } from "./core-context.server";
-import { demoteHeadings, upsertBriefing } from "./briefing-utils";
+import { BRIEFING_HEADING, demoteHeadings, shortList } from "./briefing-utils";
+import { writeDailySection } from "./daily-note.server";
+import { AI_LIMIT_MS, limitTime } from "./routine-utils";
 import { addDaysISO, formatDateBR, localDate, localTime } from "./tasks-utils";
 
 type DB = SupabaseClient<Database>;
@@ -31,9 +33,25 @@ export async function generateBriefing(db: DB, userId: string, kind: "diario" | 
       kind === "semanal" ? db.from("links").select("id", { count: "exact", head: true }).eq("status", "aceita").gte("created_at", weekAgo + BR) : Promise.resolve({ count: 0 }),
     ]);
 
+    // Falha de leitura não pode virar "nada pendente" no diário.
+    if (tasks.error ?? events.error) throw tasks.error ?? events.error;
+    const taskRows = (tasks.data ?? []).map((t) => `- ${t.due_date! < today.iso ? "[ATRASADA] " : ""}${t.text} — ${formatDateBR(t.due_date!)}${t.due_time ? " " + t.due_time.slice(0, 5) : ""}`);
+    const eventRows = (events.data ?? []).map((e) => `- ${e.title} — ${formatDateBR(localDate(e.starts_at))}${e.all_day ? "" : " " + localTime(e.starts_at)}`);
+
+    // Antes da IA: o diário já ganha o essencial. Se ela demorar ou falhar, o dia não fica em branco.
+    if (kind === "diario")
+      await writeDailySection(
+        db,
+        userId,
+        today.iso,
+        BRIEFING_HEADING,
+        `### Agenda\n${shortList(eventRows, "Nenhum compromisso.")}\n\n### Tarefas\n${shortList(taskRows, "Nenhuma tarefa com data próxima.")}`,
+        { keepExisting: true },
+      );
+
     const facts = [
-      `TAREFAS PENDENTES (até ${formatDateBR(soon)}):\n${list((tasks.data ?? []).map((t) => `- ${t.due_date! < today.iso ? "[ATRASADA] " : ""}${t.text} — ${formatDateBR(t.due_date!)}${t.due_time ? " " + t.due_time.slice(0, 5) : ""}`), "(nenhuma)")}`,
-      `COMPROMISSOS:\n${list((events.data ?? []).map((e) => `- ${e.title} — ${formatDateBR(localDate(e.starts_at))}${e.all_day ? "" : " " + localTime(e.starts_at)}`), "(nenhum)")}`,
+      `TAREFAS PENDENTES (até ${formatDateBR(soon)}):\n${list(taskRows, "(nenhuma)")}`,
+      `COMPROMISSOS:\n${list(eventRows, "(nenhum)")}`,
       `NOTAS RECENTES:\n${list((recent.data ?? []).map((n) => `- [[${n.title}]] (${n.type}; ${(n.tags ?? []).join(", ")}): ${n.summary ?? ""}`), "(nenhuma)")}`,
       `METAS ATIVAS (alinhe as prioridades a elas):\n${await goalsContext(db)}`,
       `CONTEXTO ESSENCIAL (quem é o usuário e a estratégia dele; use para priorizar, sem repetir):\n${(await coreContext(db)) || "(ainda não preenchido)"}`,
@@ -56,40 +74,21 @@ export async function generateBriefing(db: DB, userId: string, kind: "diario" | 
         ? "Estruture com as seções (título ###): 'Foco do dia' (no máximo 3 prioridades, atrasadas primeiro, com o porquê), 'Agenda', 'Aprender hoje' (flashcards e o que revisar), 'Um insight' (uma conexão não óbvia entre notas recentes) e 'Pergunta do dia' (uma pergunta de reflexão)."
         : "Estruture com as seções (título ###): 'O que avancei', 'O que aprendi' (com as notas), 'Conexões e ideias' (padrões entre as notas da semana), 'O que ficou parado', 'Prioridades da próxima semana' (até 5, concretas) e 'Um hábito para melhorar'.");
 
-    const text = demoteHeadings(await chatText(system, [{ type: "text", text: facts }]));
+    const text = demoteHeadings(await limitTime(chatText(system, [{ type: "text", text: facts }]), AI_LIMIT_MS));
     if (!text.trim()) throw new Error("A IA não respondeu.");
 
-    let noteId: string;
-    let content: string;
-    if (kind === "diario") {
-      const { data: daily } = await db.from("notes").select("id,content").eq("daily_date", today.iso).maybeSingle();
-      const base = daily?.content ?? `# Diário ${formatDateBR(today.iso)}\n\n`;
-      content = upsertBriefing(base, text);
-      if (daily) {
-        noteId = daily.id;
-        await db.from("notes").update({ content }).eq("id", noteId);
-      } else {
-        const { data, error } = await db
-          .from("notes")
-          .insert({ user_id: userId, title: `Diário ${formatDateBR(today.iso)}`, type: "diario", daily_date: today.iso, tags: ["diario"], content, status: "pronta", entities: {} })
-          .select("id")
-          .single();
-        if (error) throw error;
-        noteId = data.id;
-      }
-    } else {
-      const title = `Revisão semanal ${formatDateBR(weekAgo)} a ${formatDateBR(today.iso)}`;
-      content = `# ${title}\n\n${text.trim()}\n\n#revisao-semanal\n`;
-      const { data, error } = await db
-        .from("notes")
-        .insert({ user_id: userId, title, type: "diario", tags: ["revisao-semanal"], content, status: "pronta", entities: {} })
-        .select("id")
-        .single();
-      if (error) throw error;
-      noteId = data.id;
-    }
-    await syncWikilinks(db, userId, noteId, content);
-    return { ok: true as const, noteId };
+    if (kind === "diario") return { ok: true as const, noteId: await writeDailySection(db, userId, today.iso, BRIEFING_HEADING, text) };
+
+    const title = `Revisão semanal ${formatDateBR(weekAgo)} a ${formatDateBR(today.iso)}`;
+    const content = `# ${title}\n\n${text.trim()}\n\n#revisao-semanal\n`;
+    const { data, error } = await db
+      .from("notes")
+      .insert({ user_id: userId, title, type: "diario", tags: ["revisao-semanal"], content, status: "pronta", entities: {} })
+      .select("id")
+      .single();
+    if (error) throw error;
+    await syncWikilinks(db, userId, data.id, content);
+    return { ok: true as const, noteId: data.id };
   } catch (e) {
     console.error("briefing", kind, e);
     let error = "Não foi possível gerar agora. Tente de novo.";

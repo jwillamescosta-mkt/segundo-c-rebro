@@ -9,6 +9,7 @@ import { writeBackup } from "@/lib/draft-backup";
 const answer = vi.hoisted(() => ({ current: (): Promise<unknown> => new Promise(() => {}) }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
+    auth: { getSession: async () => ({ data: { session: {} }, error: null }) },
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => answer.current() }) }) }),
   },
 }));
@@ -71,7 +72,8 @@ describe("nota sem internet", () => {
 
   it("enquanto a leitura não chega mostra a cópia sem aviso; quando chega, abre o editor", async () => {
     let arrive: (v: unknown) => void = () => {};
-    answer.current = () => new Promise((r) => (arrive = r));
+    const reply = new Promise((r) => (arrive = r));
+    answer.current = () => reply;
     open(PAGE_START - 1000);
     expect(screen.queryByRole("status")).toBeNull();
     expect(editor()).toBeNull();

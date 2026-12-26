@@ -2,6 +2,20 @@ export const ROUTINES = ["manha", "fim-do-dia", "faxina"] as const;
 export type Routine = (typeof ROUTINES)[number];
 export const isRoutine = (s: string): s is Routine => (ROUTINES as readonly string[]).includes(s);
 
+/** Tempo máximo de espera por um texto da IA. O agendador desliga em 120 s: sobra tempo para gravar. */
+export const AI_LIMIT_MS = 60_000;
+/** Tempo máximo gasto com a fila de capturas antes de escrever o fim do dia. */
+export const QUEUE_LIMIT_MS = 40_000;
+
+/** Espera `p` por no máximo `ms`. O trabalho não é cancelado: só deixa de segurar o resto da rotina. */
+export function limitTime<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Tempo esgotado.")), ms);
+  });
+  return Promise.race([p, limit]).finally(() => clearTimeout(timer));
+}
+
 /** Notas longas sem resumo atrapalham a IA (ela teria de ler tudo). */
 export const LONG_NOTE = 4000;
 export const OLD_OVERDUE_DAYS = 30;

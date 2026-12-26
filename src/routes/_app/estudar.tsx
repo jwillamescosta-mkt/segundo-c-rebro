@@ -14,7 +14,12 @@ import { cardsMetaQuery, dueCardsQuery } from "@/lib/brain";
 import { localDate, todayISO } from "@/lib/tasks-utils";
 
 export const Route = createFileRoute("/_app/estudar")({
-  head: () => ({ meta: [{ title: "Estudar — Segundo Cérebro" }, { name: "description", content: "Revisão espaçada das suas notas." }] }),
+  head: () => ({
+    meta: [
+      { title: "Estudar — Segundo Cérebro" },
+      { name: "description", content: "Revisão espaçada das suas notas." },
+    ],
+  }),
   component: StudyPage,
 });
 
@@ -32,13 +37,17 @@ function StudyPage() {
     const withCards = new Set(meta.map((c) => c.note_id));
     return {
       due: meta.filter((c) => c.due <= today).length,
-      reviewedToday: meta.filter((c) => c.last_reviewed_at && localDate(c.last_reviewed_at) === today).length,
+      reviewedToday: meta.filter(
+        (c) => c.last_reviewed_at && localDate(c.last_reviewed_at) === today,
+      ).length,
       total: meta.length,
       notes: withCards.size,
       withCards,
     };
   }, [meta, today]);
-  const toStudy = notes.filter((n) => STUDY_TYPES.has(n.type) && !stats.withCards.has(n.id) && n.status === "pronta").slice(0, 8);
+  const toStudy = notes
+    .filter((n) => STUDY_TYPES.has(n.type) && !stats.withCards.has(n.id) && n.status === "pronta")
+    .slice(0, 8);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 p-4 md:p-8">
@@ -71,22 +80,47 @@ function StudyPage() {
           }}
         />
       ) : finished !== null ? (
-        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 18 }} className="rounded-xl border bg-panel p-6 text-center">
-          <motion.div animate={{ rotate: [0, -12, 12, 0] }} transition={{ duration: 0.8 }} className="mx-auto mb-2 w-fit"><PartyPopper className="size-8 text-primary" /></motion.div>
+        <motion.div
+          initial={{ scale: 0.9, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 260, damping: 18 }}
+          className="rounded-xl border bg-panel p-6 text-center"
+        >
+          <motion.div
+            animate={{ rotate: [0, -12, 12, 0] }}
+            transition={{ duration: 0.8 }}
+            className="mx-auto mb-2 w-fit"
+          >
+            <PartyPopper className="size-8 text-primary" />
+          </motion.div>
           <p className="font-medium">Sessão concluída: {finished} revisões.</p>
-          <p className="mt-1 text-sm text-muted-foreground">Cada revisão fortalece a memória. Volte amanhã para os próximos.</p>
-          <Button variant="outline" size="sm" className="mt-4" onClick={() => setFinished(null)}>Ok</Button>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Cada revisão fortalece a memória. Volte amanhã para os próximos.
+          </p>
+          <Button variant="outline" size="sm" className="mt-4" onClick={() => setFinished(null)}>
+            Ok
+          </Button>
         </motion.div>
       ) : (
         <div className="rounded-xl border bg-panel p-6 text-center">
           {due.data?.length ? (
             <>
-              <p className="mb-3 text-sm">Você tem <b>{due.data.length}</b> card{due.data.length > 1 ? "s" : ""} para revisar agora.</p>
+              <p className="mb-3 text-sm">
+                Você tem <b>{due.data.length}</b> card{due.data.length > 1 ? "s" : ""} para revisar
+                agora.
+              </p>
               <Button onClick={() => setSession(true)}>Começar revisão</Button>
-              <p className="mt-2 text-xs text-muted-foreground">Atalhos: espaço vira o card; 1 a 4 para avaliar.</p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Atalhos: espaço vira o card; 1 a 4 para avaliar.
+              </p>
             </>
           ) : (
-            <p className="text-sm text-muted-foreground">Nada para revisar agora. {stats.total ? "Os próximos cards voltam nos dias marcados." : "Gere flashcards das suas notas abaixo."}</p>
+            <p className="text-sm text-muted-foreground">
+              Nada para revisar agora.{" "}
+              {stats.total
+                ? "Os próximos cards voltam nos dias marcados."
+                : "Gere flashcards das suas notas abaixo."}
+            </p>
           )}
         </div>
       )}
@@ -96,15 +130,26 @@ function StudyPage() {
       </Reveal>
 
       <Reveal delay={0.1}>
-        <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Notas para transformar em estudo</h2>
+        <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          Notas para transformar em estudo
+        </h2>
         {toStudy.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Notas de aprendizado, conteúdo e referência sem flashcards aparecem aqui. Você também pode gerar cards de qualquer nota pelo botão no topo dela.</p>
+          <p className="text-sm text-muted-foreground">
+            Notas de aprendizado, conteúdo e referência sem flashcards aparecem aqui. Você também
+            pode gerar cards de qualquer nota pelo botão no topo dela.
+          </p>
         ) : (
           <StaggerList className="divide-y rounded-lg border bg-panel">
             {toStudy.map((n) => (
               <StaggerItem key={n.id} className="flex items-center gap-2 px-3 py-2 text-sm">
                 <TypeIcon type={n.type} />
-                <Link to="/nota/$id" params={{ id: n.id }} className="flex-1 truncate hover:text-primary">{n.title}</Link>
+                <Link
+                  to="/nota/$id"
+                  params={{ id: n.id }}
+                  className="flex-1 truncate hover:text-primary"
+                >
+                  {n.title}
+                </Link>
                 <GenerateCardsButton noteId={n.id} label="Gerar cards" />
               </StaggerItem>
             ))}

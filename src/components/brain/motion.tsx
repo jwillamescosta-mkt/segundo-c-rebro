@@ -24,10 +24,25 @@ const item = {
 
 /** Lista cujos itens entram em cascata ao aparecer na tela. */
 export function StaggerList(props: HTMLMotionProps<"ul">) {
-  return <motion.ul variants={list} initial="hidden" whileInView="show" viewport={{ once: true }} {...props} />;
+  return (
+    <motion.ul
+      variants={list}
+      initial="hidden"
+      whileInView="show"
+      viewport={{ once: true }}
+      {...props}
+    />
+  );
 }
 
 /** Item de StaggerList com leve deslocamento no hover. */
 export function StaggerItem(props: HTMLMotionProps<"li">) {
-  return <motion.li variants={item} whileHover={{ x: 3 }} transition={{ type: "spring", stiffness: 400, damping: 30 }} {...props} />;
+  return (
+    <motion.li
+      variants={item}
+      whileHover={{ x: 3 }}
+      transition={{ type: "spring", stiffness: 400, damping: 30 }}
+      {...props}
+    />
+  );
 }

@@ -18,7 +18,8 @@ export const SPACE = {
   spark: "#bfeaff",
   gold: "#ffc46b",
   /** Degradê do fundo (fica atrás do canvas transparente). */
-  background: "radial-gradient(ellipse at 50% 42%, #16307a 0%, #0b1642 30%, #050a24 62%, #02030b 100%)",
+  background:
+    "radial-gradient(ellipse at 50% 42%, #16307a 0%, #0b1642 30%, #050a24 62%, #02030b 100%)",
 };
 
 let neuronTex: CanvasTexture | null = null;
@@ -47,11 +48,35 @@ export function luminous(color: string, toWhite = 0.35) {
 
 /** Filamentos: linhas de luz somadas (aditivas), compartilhadas por todas as ligações. */
 export const LINK_MATERIALS = {
-  normal: new LineBasicMaterial({ color: SPACE.filament, transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false }),
-  suggested: new LineBasicMaterial({ color: SPACE.suggested, transparent: true, opacity: 0.3, blending: AdditiveBlending, depthWrite: false }),
+  normal: new LineBasicMaterial({
+    color: SPACE.filament,
+    transparent: true,
+    opacity: 0.5,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  }),
+  suggested: new LineBasicMaterial({
+    color: SPACE.suggested,
+    transparent: true,
+    opacity: 0.3,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  }),
   /** Fora do foco: a rede continua visível ao fundo, como nas referências. */
-  dim: new LineBasicMaterial({ color: SPACE.filament, transparent: true, opacity: 0.09, blending: AdditiveBlending, depthWrite: false }),
-  active: new LineBasicMaterial({ color: SPACE.gold, transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false }),
+  dim: new LineBasicMaterial({
+    color: SPACE.filament,
+    transparent: true,
+    opacity: 0.09,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  }),
+  active: new LineBasicMaterial({
+    color: SPACE.gold,
+    transparent: true,
+    opacity: 0.95,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  }),
 };
 
 /** Pontos aleatórios: numa casca esférica (estrelas) ou dentro de uma esfera (poeira). Determinístico. */
@@ -81,13 +106,29 @@ export function createSpace() {
   starsGeo.setAttribute("position", new BufferAttribute(spherePoints(1800, 2500, 6000, 7), 3));
   const stars = new Points(
     starsGeo,
-    new PointsMaterial({ color: "#cfe3ff", size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0.75, fog: false, depthWrite: false }),
+    new PointsMaterial({
+      color: "#cfe3ff",
+      size: 1.6,
+      sizeAttenuation: false,
+      transparent: true,
+      opacity: 0.75,
+      fog: false,
+      depthWrite: false,
+    }),
   );
   const dustGeo = new BufferGeometry();
   dustGeo.setAttribute("position", new BufferAttribute(spherePoints(260, 0, 1, 13), 3));
   const dust = new Points(
     dustGeo,
-    new PointsMaterial({ map: neuronTexture(), color: "#3d7bff", size: 26, transparent: true, opacity: 0.16, blending: AdditiveBlending, depthWrite: false }),
+    new PointsMaterial({
+      map: neuronTexture(),
+      color: "#3d7bff",
+      size: 26,
+      transparent: true,
+      opacity: 0.16,
+      blending: AdditiveBlending,
+      depthWrite: false,
+    }),
   );
   dust.scale.setScalar(500); // espalhada desde o início (o tamanho real vem do enquadramento)
   group.add(stars, dust);

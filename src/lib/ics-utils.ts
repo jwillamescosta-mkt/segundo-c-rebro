@@ -26,7 +26,11 @@ export interface IcsEvent {
 
 /** Texto seguro dentro de uma propriedade iCalendar. */
 export function icsEscape(s: string) {
-  return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  return s
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\r?\n/g, "\\n");
 }
 
 /** Linhas de no máximo 75 bytes, continuadas com espaço (sem partir um caractere acentuado no meio). */
@@ -46,11 +50,21 @@ export function icsFold(line: string) {
 
 /** Instante em UTC no formato iCalendar (20261111T180000Z). */
 export function icsUtc(iso: string | Date) {
-  return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  return new Date(iso)
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}/, "");
 }
 const icsDate = (d: string) => d.replace(/-/g, "");
 
-function block(uid: string, summary: string, when: string[], alarm: string, url: string | null, stamp: string) {
+function block(
+  uid: string,
+  summary: string,
+  when: string[],
+  alarm: string,
+  url: string | null,
+  stamp: string,
+) {
   return [
     "BEGIN:VEVENT",
     `UID:${uid}@segundo-cerebro`,
@@ -70,7 +84,8 @@ function block(uid: string, summary: string, when: string[], alarm: string, url:
 export function buildIcs(tasks: IcsTask[], events: IcsEvent[], origin: string, now = new Date()) {
   const stamp = icsUtc(now);
   const link = (noteId: string | null) => (noteId ? `${origin}/nota/${noteId}` : null);
-  const morning = (date: string) => `TRIGGER;VALUE=DATE-TIME:${icsUtc(localToTimestamptz(date, MORNING_ALERT)!)}`;
+  const morning = (date: string) =>
+    `TRIGGER;VALUE=DATE-TIME:${icsUtc(localToTimestamptz(date, MORNING_ALERT)!)}`;
   const lines: string[] = [];
 
   for (const t of tasks) {
@@ -79,21 +94,49 @@ export function buildIcs(tasks: IcsTask[], events: IcsEvent[], origin: string, n
     if (time) {
       const start = localToTimestamptz(t.due_date, time)!;
       const end = new Date(+new Date(start) + 30 * 60_000);
-      lines.push(...block(`tarefa-${t.id}`, t.text, [`DTSTART:${icsUtc(start)}`, `DTEND:${icsUtc(end)}`], "TRIGGER:-PT15M", link(t.note_id), stamp));
+      lines.push(
+        ...block(
+          `tarefa-${t.id}`,
+          t.text,
+          [`DTSTART:${icsUtc(start)}`, `DTEND:${icsUtc(end)}`],
+          "TRIGGER:-PT15M",
+          link(t.note_id),
+          stamp,
+        ),
+      );
     } else {
-      const when = [`DTSTART;VALUE=DATE:${icsDate(t.due_date)}`, `DTEND;VALUE=DATE:${icsDate(addDaysISO(t.due_date, 1))}`];
-      lines.push(...block(`tarefa-${t.id}`, t.text, when, morning(t.due_date), link(t.note_id), stamp));
+      const when = [
+        `DTSTART;VALUE=DATE:${icsDate(t.due_date)}`,
+        `DTEND;VALUE=DATE:${icsDate(addDaysISO(t.due_date, 1))}`,
+      ];
+      lines.push(
+        ...block(`tarefa-${t.id}`, t.text, when, morning(t.due_date), link(t.note_id), stamp),
+      );
     }
   }
 
   for (const e of events) {
     if (e.all_day) {
-      const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(e.starts_at));
-      const when = [`DTSTART;VALUE=DATE:${icsDate(day)}`, `DTEND;VALUE=DATE:${icsDate(addDaysISO(day, 1))}`];
+      const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(
+        new Date(e.starts_at),
+      );
+      const when = [
+        `DTSTART;VALUE=DATE:${icsDate(day)}`,
+        `DTEND;VALUE=DATE:${icsDate(addDaysISO(day, 1))}`,
+      ];
       lines.push(...block(`evento-${e.id}`, e.title, when, morning(day), link(e.note_id), stamp));
     } else {
       const end = e.ends_at ?? new Date(+new Date(e.starts_at) + 60 * 60_000).toISOString();
-      lines.push(...block(`evento-${e.id}`, e.title, [`DTSTART:${icsUtc(e.starts_at)}`, `DTEND:${icsUtc(end)}`], "TRIGGER:-PT15M", link(e.note_id), stamp));
+      lines.push(
+        ...block(
+          `evento-${e.id}`,
+          e.title,
+          [`DTSTART:${icsUtc(e.starts_at)}`, `DTEND:${icsUtc(end)}`],
+          "TRIGGER:-PT15M",
+          link(e.note_id),
+          stamp,
+        ),
+      );
     }
   }
 

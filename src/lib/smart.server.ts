@@ -42,13 +42,21 @@ const schema = {
           },
           refs: {
             type: "array",
-            description: "Pessoas, clientes e projetos citados (inclusive por pronome ou apelido, resolvidos pelo contexto).",
+            description:
+              "Pessoas, clientes e projetos citados (inclusive por pronome ou apelido, resolvidos pelo contexto).",
             items: {
               type: "object",
               properties: {
-                name: { type: "string", description: "Título exato se já cadastrado; senão o nome completo mais usado." },
+                name: {
+                  type: "string",
+                  description: "Título exato se já cadastrado; senão o nome completo mais usado.",
+                },
                 type: { type: "string", enum: ["pessoa", "cliente", "projeto"] },
-                relation: { type: "string", description: "Papel em relação ao usuário (ex.: 'esposa', 'filho', 'cliente de marketing')." },
+                relation: {
+                  type: "string",
+                  description:
+                    "Papel em relação ao usuário (ex.: 'esposa', 'filho', 'cliente de marketing').",
+                },
                 confidence: { type: "number", minimum: 0, maximum: 1 },
               },
               required: ["name", "type", "relation", "confidence"],
@@ -83,14 +91,23 @@ export async function runSmartPass(db: DB, userId: string, ids?: string[]) {
     const { data: batch } = await q;
     if (!batch?.length) return { ok: true as const, processed: 0, points: 0, links: 0 };
 
-    const ctx = await gatherContext(db, null, batch.map((n) => `${n.title} ${n.summary ?? ""} ${(n.content ?? "").slice(0, 300)}`).join("\n"));
+    const ctx = await gatherContext(
+      db,
+      null,
+      batch
+        .map((n) => `${n.title} ${n.summary ?? ""} ${(n.content ?? "").slice(0, 300)}`)
+        .join("\n"),
+    );
     const today = todayContext();
     const result = await chatTool<Classified>(
       `Você organiza um segundo cérebro pessoal em português do Brasil. Hoje é ${today.human}. Para CADA nota do grupo, identifique as pessoas, clientes e projetos citados (refs) e, se houver assuntos realmente distintos, separe-os (topics). ` +
         "Use o PERFIL, as DIRETRIZES e os cadastros para entender o contexto: resolva pronomes, apelidos e papéis (quem é 'ela', 'o chefe', 'o pequeno') e prefira SEMPRE o título exato de quem já está cadastrado. " +
         "Separe apenas assuntos que fariam sentido como notas independentes; NUNCA fragmente um assunto único e não invente nada que o usuário não disse. Devolva uma entrada por nota, com o mesmo id.",
       `${ctx.prompt ? ctx.prompt + "\n\n---\n\n" : ""}NOTAS DO GRUPO:\n\n${batch
-        .map((n) => `### ID: ${n.id}\nTítulo: ${n.title}\nResumo: ${n.summary ?? ""}\nConteúdo:\n${(n.content ?? "").slice(0, NOTE_CHARS)}`)
+        .map(
+          (n) =>
+            `### ID: ${n.id}\nTítulo: ${n.title}\nResumo: ${n.summary ?? ""}\nConteúdo:\n${(n.content ?? "").slice(0, NOTE_CHARS)}`,
+        )
         .join("\n\n")}`,
       "classificar_notas",
       schema,
@@ -118,16 +135,26 @@ export async function runSmartPass(db: DB, userId: string, ids?: string[]) {
       points += out.created;
     }
 
-    const links = await connectBatch(db, userId, batch.map((n) => ({ id: n.id, title: n.title, summary: n.summary, tags: n.tags ?? [] })));
+    const links = await connectBatch(
+      db,
+      userId,
+      batch.map((n) => ({ id: n.id, title: n.title, summary: n.summary, tags: n.tags ?? [] })),
+    );
 
-    for (const n of batch) await db.from("notes").update({ entities: withSmart(n.entities, "feito") as Json }).eq("id", n.id);
+    for (const n of batch)
+      await db
+        .from("notes")
+        .update({ entities: withSmart(n.entities, "feito") as Json })
+        .eq("id", n.id);
     return { ok: true as const, processed: batch.length, points, links };
   } catch (e) {
     console.error("passada-inteligente", e);
     let error = "Não consegui rodar a conexão inteligente agora. Tente de novo.";
     if (e instanceof GatewayError) {
-      if (e.httpStatus === 402) error = "Créditos de IA esgotados. Adicione créditos e tente de novo.";
-      else if (e.httpStatus === 429) error = "Muitas solicitações à IA agora. Aguarde um pouco e tente de novo.";
+      if (e.httpStatus === 402)
+        error = "Créditos de IA esgotados. Adicione créditos e tente de novo.";
+      else if (e.httpStatus === 429)
+        error = "Muitas solicitações à IA agora. Aguarde um pouco e tente de novo.";
     }
     return { ok: false as const, error };
   }

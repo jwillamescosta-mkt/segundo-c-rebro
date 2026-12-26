@@ -13,7 +13,11 @@ const TOKEN_RE = /^scb_[A-Za-z0-9_-]{40,60}$/;
  */
 export async function handleAgendaFeed(request: Request, rawToken: string) {
   const token = rawToken.replace(/\.ics$/i, "");
-  const notFound = () => new Response("Agenda não encontrada.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+  const notFound = () =>
+    new Response("Agenda não encontrada.", {
+      status: 404,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
   if (!TOKEN_RE.test(token)) return notFound();
 
   const { data: tok } = await supabaseAdmin
@@ -45,7 +49,10 @@ export async function handleAgendaFeed(request: Request, rawToken: string) {
       .limit(500),
   ]);
 
-  await supabaseAdmin.from("capture_tokens").update({ last_used_at: new Date().toISOString() }).eq("id", tok.id);
+  await supabaseAdmin
+    .from("capture_tokens")
+    .update({ last_used_at: new Date().toISOString() })
+    .eq("id", tok.id);
   const origin = new URL(request.url).origin;
   return new Response(buildIcs(tasks ?? [], events ?? [], origin), {
     status: 200,

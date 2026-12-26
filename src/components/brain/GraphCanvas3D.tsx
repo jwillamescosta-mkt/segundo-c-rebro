@@ -1,11 +1,37 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import ForceGraph3D, { type ForceGraphMethods, type LinkObject, type NodeObject } from "react-force-graph-3d";
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, FogExp2, type Intersection, type PerspectiveCamera, Points, PointsMaterial, type Raycaster, Sprite, SpriteMaterial, Vector3 } from "three";
+import ForceGraph3D, {
+  type ForceGraphMethods,
+  type LinkObject,
+  type NodeObject,
+} from "react-force-graph-3d";
+import {
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  FogExp2,
+  type Intersection,
+  type PerspectiveCamera,
+  Points,
+  PointsMaterial,
+  type Raycaster,
+  Sprite,
+  SpriteMaterial,
+  Vector3,
+} from "three";
 import { useReducedMotion } from "motion/react";
 import type { GLink, GNode } from "./GraphCanvas";
 import { useGraphColors } from "./graph-colors";
 import { brainForce, brainRadius, brainSurface } from "./brain-shape";
-import { LINK_MATERIALS, SPACE, createSpace, hitRadius, insideHit, luminous, neuronTexture } from "./space-scene";
+import {
+  LINK_MATERIALS,
+  SPACE,
+  createSpace,
+  hitRadius,
+  insideHit,
+  luminous,
+  neuronTexture,
+} from "./space-scene";
 
 type N = NodeObject<GNode>;
 type L = LinkObject<GNode, GLink>;
@@ -38,7 +64,16 @@ const radius = (n: GNode) => Math.cbrt(1 + Math.sqrt(n.degree) * 1.8) * 4;
  * navegador pausa tudo com a aba escondida.
  * Toque/clique: o 1º foca e leva a câmera até a nota; o 2º na mesma nota a abre.
  */
-export default function GraphCanvas3D({ nodes, links, onNodeClick, highlight, focusId, repulsion = 180, distance = 60, onContextLost }: Props) {
+export default function GraphCanvas3D({
+  nodes,
+  links,
+  onNodeClick,
+  highlight,
+  focusId,
+  repulsion = 180,
+  distance = 60,
+  onContextLost,
+}: Props) {
   const lostRef = useRef(onContextLost);
   lostRef.current = onContextLost;
   const alive = useRef(false);
@@ -61,12 +96,17 @@ export default function GraphCanvas3D({ nodes, links, onNodeClick, highlight, fo
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => e && setSize({ w: e.contentRect.width, h: e.contentRect.height }));
+    const ro = new ResizeObserver(
+      ([e]) => e && setSize({ w: e.contentRect.width, h: e.contentRect.height }),
+    );
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
-  const data = useMemo(() => ({ nodes: nodes.map((n) => ({ ...n })), links: links.map((l) => ({ ...l })) }), [nodes, links]);
+  const data = useMemo(
+    () => ({ nodes: nodes.map((n) => ({ ...n })), links: links.map((l) => ({ ...l })) }),
+    [nodes, links],
+  );
   const adj = useMemo(() => {
     const m = new Map<string, Set<string>>();
     for (const l of links) {
@@ -78,8 +118,10 @@ export default function GraphCanvas3D({ nodes, links, onNodeClick, highlight, fo
 
   const active = hover ?? selected ?? focusId ?? null;
   const activeSet = active ? new Set([active, ...(adj.get(active) ?? [])]) : null;
-  const isActiveLink = (l: L) => !!active && (endId(l.source) === active || endId(l.target) === active);
-  const dim = (id: string) => (activeSet && !activeSet.has(id)) || (highlight && !highlight.has(id));
+  const isActiveLink = (l: L) =>
+    !!active && (endId(l.source) === active || endId(l.target) === active);
+  const dim = (id: string) =>
+    (activeSet && !activeSet.has(id)) || (highlight && !highlight.has(id));
   // Opacidade do halo conforme o foco atual. Em ref: os halos podem ser recriados pela biblioteca a qualquer momento
   // (ex.: quando chegam as cores do tema) e devem nascer já com o valor certo, sem depender da ordem dos efeitos.
   const haloOpacity = useRef<(id: string) => number>(() => 0.9);
@@ -90,7 +132,12 @@ export default function GraphCanvas3D({ nodes, links, onNodeClick, highlight, fo
     const g = fg.current;
     if (!g) return;
     g.renderer().setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    const controls = g.controls() as { autoRotate?: boolean; autoRotateSpeed?: number; addEventListener?: (t: string, f: () => void) => void; removeEventListener?: (t: string, f: () => void) => void };
+    const controls = g.controls() as {
+      autoRotate?: boolean;
+      autoRotateSpeed?: number;
+      addEventListener?: (t: string, f: () => void) => void;
+      removeEventListener?: (t: string, f: () => void) => void;
+    };
     let idle: ReturnType<typeof setTimeout> | undefined;
     const pause = () => {
       controls.autoRotate = false;
@@ -119,7 +166,11 @@ export default function GraphCanvas3D({ nodes, links, onNodeClick, highlight, fo
       alive.current = false;
       canvas.removeEventListener("webglcontextlost", lost);
       // Depois do destrutor da biblioteca; `alive` protege a remontagem dupla do modo de desenvolvimento.
-      setTimeout(() => !alive.current && !renderer.getContext().isContextLost() && renderer.forceContextLoss(), 0);
+      setTimeout(
+        () =>
+          !alive.current && !renderer.getContext().isContextLost() && renderer.forceContextLoss(),
+        0,
+      );
     };
   }, []);
 
@@ -150,7 +201,14 @@ export default function GraphCanvas3D({ nodes, links, onNodeClick, highlight, fo
   const nodeNeuron = useCallback(
     (n: N) => {
       const tint = luminous(colors[n.type] ?? colors.label);
-      const mat = new SpriteMaterial({ map: neuronTexture(), color: tint, blending: AdditiveBlending, transparent: true, depthWrite: false, opacity: haloOpacity.current(n.id as string) });
+      const mat = new SpriteMaterial({
+        map: neuronTexture(),
+        color: tint,
+        blending: AdditiveBlending,
+        transparent: true,
+        depthWrite: false,
+        opacity: haloOpacity.current(n.id as string),
+      });
       const s = new Sprite(mat);
       const base = radius(n) * 15;
       s.scale.set(base, base, 1);
@@ -164,9 +222,12 @@ export default function GraphCanvas3D({ nodes, links, onNodeClick, highlight, fo
         const hit = hits[0];
         if (!hit?.uv) return;
         const cam = rc.camera as PerspectiveCamera;
-        const spritePx = (s.scale.x / (2 * hit.distance * Math.tan((cam.fov * Math.PI) / 360))) * sizeRef.current.h;
+        const spritePx =
+          (s.scale.x / (2 * hit.distance * Math.tan((cam.fov * Math.PI) / 360))) *
+          sizeRef.current.h;
         const touch = window.matchMedia("(hover: none)").matches;
-        if (insideHit(hit.uv, hitRadius(touch ? 0.17 : 0.11, touch ? 36 : 24, spritePx))) out.push(hit);
+        if (insideHit(hit.uv, hitRadius(touch ? 0.17 : 0.11, touch ? 36 : 24, spritePx)))
+          out.push(hit);
       };
       return s;
     },
@@ -213,7 +274,16 @@ export default function GraphCanvas3D({ nodes, links, onNodeClick, highlight, fo
     if (!g) return;
     const geo = new BufferGeometry();
     geo.setAttribute("position", new BufferAttribute(brainSurface(big ? 1200 : 2600, radiusR), 3));
-    const mat = new PointsMaterial({ map: neuronTexture(), color: "#4f8dff", size: radiusR * 0.045, transparent: true, opacity: 0.45, blending: AdditiveBlending, depthWrite: false, fog: false });
+    const mat = new PointsMaterial({
+      map: neuronTexture(),
+      color: "#4f8dff",
+      size: radiusR * 0.045,
+      transparent: true,
+      opacity: 0.45,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    });
     const cortex = new Points(geo, mat);
     g.scene().add(cortex);
     return () => {
@@ -227,8 +297,12 @@ export default function GraphCanvas3D({ nodes, links, onNodeClick, highlight, fo
   useEffect(() => {
     const g = fg.current;
     if (!g) return;
-    (g.d3Force("charge") as unknown as { strength: (v: number) => void } | undefined)?.strength(-repulsion);
-    (g.d3Force("link") as unknown as { distance: (v: number) => void } | undefined)?.distance(distance);
+    (g.d3Force("charge") as unknown as { strength: (v: number) => void } | undefined)?.strength(
+      -repulsion,
+    );
+    (g.d3Force("link") as unknown as { distance: (v: number) => void } | undefined)?.distance(
+      distance,
+    );
     // As notas se acomodam na casca de dois hemisférios: o grafo vai se construindo como um cérebro.
     g.d3Force("brain", brainForce(() => brainRadius(data.nodes.length)) as never);
     g.d3ReheatSimulation();
@@ -248,12 +322,22 @@ export default function GraphCanvas3D({ nodes, links, onNodeClick, highlight, fo
   const frame = (ms: number) => {
     const g = fg.current;
     if (!g || !data.nodes.length) return;
-    let cx = 0, cy = 0, cz = 0;
-    for (const n of data.nodes as N[]) { cx += n.x ?? 0; cy += n.y ?? 0; cz += n.z ?? 0; }
+    let cx = 0,
+      cy = 0,
+      cz = 0;
+    for (const n of data.nodes as N[]) {
+      cx += n.x ?? 0;
+      cy += n.y ?? 0;
+      cz += n.z ?? 0;
+    }
     const k = data.nodes.length;
-    cx /= k; cy /= k; cz /= k;
+    cx /= k;
+    cy /= k;
+    cz /= k;
     // Raio que cobre 90% das notas: algumas soltas lá longe não deixam o grafo minúsculo.
-    const ds = (data.nodes as N[]).map((n) => Math.hypot((n.x ?? 0) - cx, (n.y ?? 0) - cy, (n.z ?? 0) - cz)).sort((a, b) => a - b);
+    const ds = (data.nodes as N[])
+      .map((n) => Math.hypot((n.x ?? 0) - cx, (n.y ?? 0) - cy, (n.z ?? 0) - cz))
+      .sort((a, b) => a - b);
     const r = Math.max(30, ds[Math.floor((ds.length - 1) * 0.9)] ?? 30);
     const cam = g.camera() as unknown as { fov: number; aspect: number };
     const fov = (Math.min(cam.fov, cam.fov * cam.aspect) * Math.PI) / 180;
@@ -265,7 +349,10 @@ export default function GraphCanvas3D({ nodes, links, onNodeClick, highlight, fo
   const fitSpace = () => {
     const g = fg.current;
     if (!g) return;
-    const dist = Math.max(200, g.camera().position.distanceTo((g.controls() as { target: Vector3 }).target));
+    const dist = Math.max(
+      200,
+      g.camera().position.distanceTo((g.controls() as { target: Vector3 }).target),
+    );
     fogDensity.current = 0.4 / dist;
     const fog = g.scene().fog as FogExp2 | null;
     if (fog) fog.density = fogDensity.current;
@@ -280,10 +367,17 @@ export default function GraphCanvas3D({ nodes, links, onNodeClick, highlight, fo
     const dir = g.camera().position.clone().sub(target);
     if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1);
     const pos = target.clone().add(dir.normalize().multiplyScalar(Math.max(90, distance * 2.4)));
-    g.cameraPosition({ x: pos.x, y: pos.y, z: pos.z }, { x: target.x, y: target.y, z: target.z }, reduced ? 0 : 1100);
+    g.cameraPosition(
+      { x: pos.x, y: pos.y, z: pos.z },
+      { x: target.x, y: target.y, z: target.z },
+      reduced ? 0 : 1100,
+    );
   };
 
-  const nodeById = useMemo(() => new Map((data.nodes as N[]).map((n) => [n.id as string, n])), [data]);
+  const nodeById = useMemo(
+    () => new Map((data.nodes as N[]).map((n) => [n.id as string, n])),
+    [data],
+  );
   /** Foca uma nota e leva a câmera até ela. `from` entra no caminho para o Voltar. */
   const go = (id: string, from: string | null) => {
     const n = nodeById.get(id);
@@ -323,7 +417,10 @@ export default function GraphCanvas3D({ nodes, links, onNodeClick, highlight, fo
   const selectedNode = selected ? nodeById.get(selected) : undefined;
   // Notas ligadas à que está em foco, das mais conectadas para as menos (as "estradas" do passeio).
   const neighbors = selected
-    ? [...(adj.get(selected) ?? [])].map((id) => nodeById.get(id)).filter((n): n is N => !!n).sort((a, b) => b.degree - a.degree)
+    ? [...(adj.get(selected) ?? [])]
+        .map((id) => nodeById.get(id))
+        .filter((n): n is N => !!n)
+        .sort((a, b) => b.degree - a.degree)
     : [];
 
   return (
@@ -357,9 +454,25 @@ export default function GraphCanvas3D({ nodes, links, onNodeClick, highlight, fo
         nodeVal={(n) => 1 + Math.sqrt(n.degree) * 1.8}
         nodeThreeObject={nodeNeuron}
         nodeLabel={(n) => n.title}
-        linkMaterial={(l) => (isActiveLink(l) ? LINK_MATERIALS.active : active ? LINK_MATERIALS.dim : l.suggested ? LINK_MATERIALS.suggested : LINK_MATERIALS.normal)}
+        linkMaterial={(l) =>
+          isActiveLink(l)
+            ? LINK_MATERIALS.active
+            : active
+              ? LINK_MATERIALS.dim
+              : l.suggested
+                ? LINK_MATERIALS.suggested
+                : LINK_MATERIALS.normal
+        }
         linkWidth={0}
-        linkDirectionalParticles={(l) => (reduced ? 0 : isActiveLink(l) ? 5 : !active && !big && nodes.length < 400 && !l.suggested ? 1 : 0)}
+        linkDirectionalParticles={(l) =>
+          reduced
+            ? 0
+            : isActiveLink(l)
+              ? 5
+              : !active && !big && nodes.length < 400 && !l.suggested
+                ? 1
+                : 0
+        }
         linkDirectionalParticleSpeed={(l) => (isActiveLink(l) ? 0.014 : 0.0045)}
         linkDirectionalParticleWidth={(l) => (isActiveLink(l) ? 2.4 : 1.3)}
         linkDirectionalParticleResolution={6}
@@ -386,15 +499,23 @@ export default function GraphCanvas3D({ nodes, links, onNodeClick, highlight, fo
       {selectedNode && (
         <div className="absolute inset-x-3 bottom-3 mx-auto max-w-lg rounded-2xl border border-white/10 bg-[#070d2a]/80 p-3 text-sm text-white shadow-2xl backdrop-blur-md">
           <div className="flex items-center gap-2">
-            <span className="size-2.5 shrink-0 rounded-full" style={{ background: SPACE.gold, boxShadow: `0 0 10px ${SPACE.gold}` }} />
+            <span
+              className="size-2.5 shrink-0 rounded-full"
+              style={{ background: SPACE.gold, boxShadow: `0 0 10px ${SPACE.gold}` }}
+            />
             <span className="min-w-0 flex-1 truncate font-medium">{selectedNode.title}</span>
-            <button onClick={() => onNodeClick?.(selectedNode.id as string)} className="shrink-0 rounded-full bg-[#ffc46b] px-3 py-1 text-xs font-semibold text-[#1a1203] hover:brightness-110">
+            <button
+              onClick={() => onNodeClick?.(selectedNode.id as string)}
+              className="shrink-0 rounded-full bg-[#ffc46b] px-3 py-1 text-xs font-semibold text-[#1a1203] hover:brightness-110"
+            >
               Abrir
             </button>
           </div>
           {neighbors.length > 0 ? (
             <>
-              <p className="mt-2 text-[11px] uppercase tracking-wide text-white/50">Ligada a {neighbors.length} · toque para ir até lá</p>
+              <p className="mt-2 text-[11px] uppercase tracking-wide text-white/50">
+                Ligada a {neighbors.length} · toque para ir até lá
+              </p>
               <div className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
                 {neighbors.slice(0, 20).map((n) => (
                   <button
@@ -404,7 +525,10 @@ export default function GraphCanvas3D({ nodes, links, onNodeClick, highlight, fo
                     onMouseLeave={() => setHover(null)}
                     className="flex max-w-[11rem] shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-xs hover:border-[#4f9dff] hover:bg-[#4f9dff]/15"
                   >
-                    <span className="size-1.5 shrink-0 rounded-full" style={{ background: colors[n.type] ?? colors.label }} />
+                    <span
+                      className="size-1.5 shrink-0 rounded-full"
+                      style={{ background: colors[n.type] ?? colors.label }}
+                    />
                     <span className="truncate">{n.title}</span>
                   </button>
                 ))}
@@ -414,13 +538,22 @@ export default function GraphCanvas3D({ nodes, links, onNodeClick, highlight, fo
             <p className="mt-2 text-xs text-white/50">Esta nota ainda não tem ligações.</p>
           )}
           <div className="mt-2 flex items-center gap-1 text-xs">
-            <button onClick={back} disabled={!trail.length} className="rounded-full px-2.5 py-1 text-white/80 hover:bg-white/10 disabled:opacity-30">
+            <button
+              onClick={back}
+              disabled={!trail.length}
+              className="rounded-full px-2.5 py-1 text-white/80 hover:bg-white/10 disabled:opacity-30"
+            >
               ← Voltar
             </button>
-            <button onClick={overview} className="rounded-full px-2.5 py-1 text-white/80 hover:bg-white/10">
+            <button
+              onClick={overview}
+              className="rounded-full px-2.5 py-1 text-white/80 hover:bg-white/10"
+            >
               Visão geral
             </button>
-            <span className="ml-auto hidden text-white/40 sm:inline">arraste para girar em volta · Esc sai</span>
+            <span className="ml-auto hidden text-white/40 sm:inline">
+              arraste para girar em volta · Esc sai
+            </span>
           </div>
         </div>
       )}

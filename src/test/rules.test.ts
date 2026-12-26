@@ -11,7 +11,13 @@ import { Color } from "three";
 import { hitRadius, insideHit, luminous, spherePoints } from "@/components/brain/space-scene";
 import { isSmartPending, shouldAutoRun, withSmart } from "@/lib/smart-utils";
 import { audioMime, describeError, sniffAudio } from "@/lib/audio-utils";
-import { buildChildContent, cleanRefs, cleanTopics, profileForPrompt, sanitizeWikilinks } from "@/lib/split-utils";
+import {
+  buildChildContent,
+  cleanRefs,
+  cleanTopics,
+  profileForPrompt,
+  sanitizeWikilinks,
+} from "@/lib/split-utils";
 import { goalPace, goalProgress, krProgress } from "@/lib/goals-utils";
 import { BRIEFING_HEADING, demoteHeadings, upsertBriefing } from "@/lib/briefing-utils";
 import { cardsToMarkdown, intervalLabel, schedule } from "@/lib/study-utils";
@@ -36,7 +42,9 @@ describe("cena do grafo 3D", () => {
     expect(spherePoints(500, 100, 200, 3)).toEqual(a);
   });
   it("cor luminosa mistura com branco e aguenta cor vazia", () => {
-    expect(luminous("#000000", 0.5).getHexString()).toBe(new Color("#000000").lerp(new Color("#ffffff"), 0.5).getHexString());
+    expect(luminous("#000000", 0.5).getHexString()).toBe(
+      new Color("#000000").lerp(new Color("#ffffff"), 0.5).getHexString(),
+    );
     expect(luminous("").getHexString()).toHaveLength(6);
   });
 });
@@ -56,7 +64,12 @@ describe("alvo de clique do neurônio", () => {
 });
 
 describe("lote inteligente", () => {
-  const n = (over: Record<string, unknown> = {}) => ({ entities: { smart_pass: "pendente" }, status: "pronta", type: "ideia", ...over });
+  const n = (over: Record<string, unknown> = {}) => ({
+    entities: { smart_pass: "pendente" },
+    status: "pronta",
+    type: "ideia",
+    ...over,
+  });
   it("só espera a passada quem está pronta, não é diário e tem o marcador pendente", () => {
     expect(isSmartPending(n())).toBe(true);
     expect(isSmartPending(n({ entities: { smart_pass: "feito" } }))).toBe(false);
@@ -65,12 +78,21 @@ describe("lote inteligente", () => {
     expect(isSmartPending(n({ type: "diario" }))).toBe(false);
   });
   it("marcador preserva as outras chaves e pode ser removido", () => {
-    expect(withSmart({ split_from: "x", pessoas: ["a"] }, "pendente")).toEqual({ split_from: "x", pessoas: ["a"], smart_pass: "pendente" });
+    expect(withSmart({ split_from: "x", pessoas: ["a"] }, "pendente")).toEqual({
+      split_from: "x",
+      pessoas: ["a"],
+      smart_pass: "pendente",
+    });
     expect(withSmart({ smart_pass: "pendente", a: 1 }, null)).toEqual({ a: 1 });
     expect(withSmart(null, "feito")).toEqual({ smart_pass: "feito" });
   });
   it("roda sozinho só com limite ligado e fila suficiente", () => {
-    expect([shouldAutoRun(9, 10), shouldAutoRun(10, 10), shouldAutoRun(50, 0), shouldAutoRun(1, 1)]).toEqual([false, true, false, true]);
+    expect([
+      shouldAutoRun(9, 10),
+      shouldAutoRun(10, 10),
+      shouldAutoRun(50, 0),
+      shouldAutoRun(1, 1),
+    ]).toEqual([false, true, false, true]);
   });
 });
 
@@ -92,9 +114,13 @@ describe("grafo 3D", () => {
 
 describe("áudio", () => {
   it("MIME por extensão: iPhone m4a e webm do navegador", () => {
-    expect([audioMime("m4a"), audioMime("MP3"), audioMime("weba"), audioMime("wav"), audioMime("xyz")]).toEqual([
-      "audio/mp4", "audio/mpeg", "audio/webm", "audio/wav", "audio/mpeg",
-    ]);
+    expect([
+      audioMime("m4a"),
+      audioMime("MP3"),
+      audioMime("weba"),
+      audioMime("wav"),
+      audioMime("xyz"),
+    ]).toEqual(["audio/mp4", "audio/mpeg", "audio/webm", "audio/wav", "audio/mpeg"]);
   });
   it("reconhece o container pelos bytes (MP4 do iPhone, WebM, WAV)", () => {
     const mp4 = new Uint8Array([0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41, 0x20]);
@@ -104,21 +130,39 @@ describe("áudio", () => {
     expect(sniffAudio(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]))).toBeNull();
   });
   it("descreve o erro do gateway de forma curta, com código e status", () => {
-    expect(describeError({ code: "request_rejected", httpStatus: 400, message: "formato  não\nsuportado" })).toBe("request_rejected 400: formato não suportado");
+    expect(
+      describeError({
+        code: "request_rejected",
+        httpStatus: 400,
+        message: "formato  não\nsuportado",
+      }),
+    ).toBe("request_rejected 400: formato não suportado");
     expect(describeError(new Error("falhou"))).toBe("falhou");
     expect(describeError(null)).toBe("erro desconhecido");
   });
 });
 
 describe("separar capturas em pontos", () => {
-  const t = (title: string, confidence = 0.9, type = "ideia") => ({ title, type, summary: "s", content: `texto ${title}`, tags: ["#A"], confidence });
+  const t = (title: string, confidence = 0.9, type = "ideia") => ({
+    title,
+    type,
+    summary: "s",
+    content: `texto ${title}`,
+    tags: ["#A"],
+    confidence,
+  });
   it("só separa quando sobram 2 ou mais assuntos confiáveis", () => {
     expect(cleanTopics([t("Escola do João")])).toEqual([]);
     expect(cleanTopics([t("Escola do João"), t("Orçamento", 0.4)])).toEqual([]);
     expect(cleanTopics([t("Escola do João"), t("Orçamento")])).toHaveLength(2);
   });
   it("normaliza tipo inválido, remove duplicados, limpa tags e limita a 6", () => {
-    const r = cleanTopics([t("A", 0.9, "xyz"), t("a"), t("B", 0.9, "diario"), ...["C", "D", "E", "F", "G", "H"].map((x) => t(x))]);
+    const r = cleanTopics([
+      t("A", 0.9, "xyz"),
+      t("a"),
+      t("B", 0.9, "diario"),
+      ...["C", "D", "E", "F", "G", "H"].map((x) => t(x)),
+    ]);
     expect(r).toHaveLength(6);
     expect(r[0]).toMatchObject({ title: "A", type: "ideia", tags: ["a"] });
     expect(r[1]).toMatchObject({ title: "B", type: "ideia" });
@@ -134,10 +178,23 @@ describe("separar capturas em pontos", () => {
   });
   it("wikilink para nota inexistente vira texto simples; existente é mantida", () => {
     const known = new Set(["maria"]);
-    expect(sanitizeWikilinks("Falei com [[Maria]] e [[Fulano]] e [[Zé|o Zé]]", known)).toBe("Falei com [[Maria]] e Fulano e o Zé");
+    expect(sanitizeWikilinks("Falei com [[Maria]] e [[Fulano]] e [[Zé|o Zé]]", known)).toBe(
+      "Falei com [[Maria]] e Fulano e o Zé",
+    );
   });
   it("conteúdo do ponto termina com a origem ligada", () => {
-    const md = buildChildContent({ title: "Escola", type: "ideia", summary: "", content: "Levei [[Joao]]", tags: [], confidence: 1 }, "Captura de terça", new Set());
+    const md = buildChildContent(
+      {
+        title: "Escola",
+        type: "ideia",
+        summary: "",
+        content: "Levei [[Joao]]",
+        tags: [],
+        confidence: 1,
+      },
+      "Captura de terça",
+      new Set(),
+    );
     expect(md).toBe("# Escola\n\nLevei Joao\n\nOrigem: [[Captura de terça]]\n");
   });
   it("perfil ignora as linhas ainda não preenchidas", () => {
@@ -148,7 +205,12 @@ describe("separar capturas em pontos", () => {
 
 describe("metas", () => {
   it("progresso é a média dos resultados-chave, limitado a 100%", () => {
-    expect(goalProgress([{ current: 5, target: 10 }, { current: 30, target: 20 }])).toBe(0.75);
+    expect(
+      goalProgress([
+        { current: 5, target: 10 },
+        { current: 30, target: 20 },
+      ]),
+    ).toBe(0.75);
   });
   it("sem resultados-chave usa as tarefas ligadas", () => {
     expect(goalProgress([], [{ done: true }, { done: false }])).toBe(0.5);
@@ -165,7 +227,9 @@ describe("metas", () => {
 
 describe("briefing", () => {
   it("adiciona o briefing no fim do diário", () => {
-    expect(upsertBriefing("# Diário\n\nAnotei algo.", "### Foco\n- A")).toBe(`# Diário\n\nAnotei algo.\n\n${BRIEFING_HEADING}\n\n### Foco\n- A\n`);
+    expect(upsertBriefing("# Diário\n\nAnotei algo.", "### Foco\n- A")).toBe(
+      `# Diário\n\nAnotei algo.\n\n${BRIEFING_HEADING}\n\n### Foco\n- A\n`,
+    );
   });
   it("troca o briefing anterior e preserva as outras seções", () => {
     const old = `# Diário\n\n${BRIEFING_HEADING}\n\nvelho\n\n## Notas\n\nminhas notas`;
@@ -196,17 +260,30 @@ describe("revisão espaçada", () => {
     expect(r).toMatchObject({ interval_days: 1, reps: 0, lapses: 1, ease: 1.3, due: "2026-11-10" });
   });
   it("rótulo do intervalo", () => {
-    expect([intervalLabel(1), intervalLabel(6), intervalLabel(60), intervalLabel(365)]).toEqual(["1 dia", "6 dias", "2 meses", "1 ano"]);
+    expect([intervalLabel(1), intervalLabel(6), intervalLabel(60), intervalLabel(365)]).toEqual([
+      "1 dia",
+      "6 dias",
+      "2 meses",
+      "1 ano",
+    ]);
   });
   it("exporta no formato pergunta::resposta do Obsidian", () => {
-    const md = cardsToMarkdown([{ question: "O que é SM-2?", answer: "Um algoritmo\nde revisão", note_id: "n1" }], (id) => (id === "n1" ? "Memória" : null));
+    const md = cardsToMarkdown(
+      [{ question: "O que é SM-2?", answer: "Um algoritmo\nde revisão", note_id: "n1" }],
+      (id) => (id === "n1" ? "Memória" : null),
+    );
     expect(md).toContain("O que é SM-2?::Um algoritmo de revisão — [[Memória]]");
   });
 });
 
 describe("perguntar", () => {
   it("tira palavras comuns e mantém acentos e termos úteis", () => {
-    expect(askTerms("O que eu aprendi sobre negociação com o cliente na reunião?")).toEqual(["aprendi", "negociação", "cliente", "reunião"]);
+    expect(askTerms("O que eu aprendi sobre negociação com o cliente na reunião?")).toEqual([
+      "aprendi",
+      "negociação",
+      "cliente",
+      "reunião",
+    ]);
   });
   it("ignora números, 'or' e repetições, com limite", () => {
     expect(askTerms("2026 or vendas vendas metas", 2)).toEqual(["vendas", "metas"]);
@@ -230,16 +307,48 @@ describe("agenda", () => {
     expect(eventStatusForConfidence(0.6)).toBe("sugerido");
   });
   const tasks = [
-    { id: "t1", text: "Entregar proposta", due_date: "2026-11-13", due_time: "18:00:00", note_id: null, done: false },
-    { id: "t2", text: "Fora do período", due_date: "2026-12-01", due_time: null, note_id: null, done: false },
+    {
+      id: "t1",
+      text: "Entregar proposta",
+      due_date: "2026-11-13",
+      due_time: "18:00:00",
+      note_id: null,
+      done: false,
+    },
+    {
+      id: "t2",
+      text: "Fora do período",
+      due_date: "2026-12-01",
+      due_time: null,
+      note_id: null,
+      done: false,
+    },
   ];
   const events = [
-    { id: "e1", title: "Reunião", starts_at: "2026-11-13T09:00:00-03:00", all_day: false, note_id: "n1", status: "confirmado" },
-    { id: "e2", title: "Aniversário", starts_at: "2026-11-13T00:00:00-03:00", all_day: true, note_id: null, status: "sugerido" },
+    {
+      id: "e1",
+      title: "Reunião",
+      starts_at: "2026-11-13T09:00:00-03:00",
+      all_day: false,
+      note_id: "n1",
+      status: "confirmado",
+    },
+    {
+      id: "e2",
+      title: "Aniversário",
+      starts_at: "2026-11-13T00:00:00-03:00",
+      all_day: true,
+      note_id: null,
+      status: "sugerido",
+    },
   ];
   it("junta tarefas e eventos por dia, sem hora primeiro", () => {
     const day = buildAgenda(tasks, events, "2026-11-09", "2026-11-15").get("2026-11-13")!;
-    expect(day.map((i) => [i.title, i.time])).toEqual([["Aniversário", null], ["Reunião", "09:00"], ["Entregar proposta", "18:00"]]);
+    expect(day.map((i) => [i.title, i.time])).toEqual([
+      ["Aniversário", null],
+      ["Reunião", "09:00"],
+      ["Entregar proposta", "18:00"],
+    ]);
   });
   it("exporta a agenda em markdown com checklist e wikilink", () => {
     const md = agendaToMarkdown(tasks, events, (id) => (id === "n1" ? "Nota X" : null));
@@ -261,17 +370,26 @@ describe("wikilinks e tags", () => {
 });
 
 describe("ligações da IA", () => {
-  it("confiança 0.85 entra como aceita", () => expect(linkStatusForConfidence(0.85)).toBe("aceita"));
-  it("confiança 0.84 entra como sugerida", () => expect(linkStatusForConfidence(0.84)).toBe("sugerida"));
+  it("confiança 0.85 entra como aceita", () =>
+    expect(linkStatusForConfidence(0.85)).toBe("aceita"));
+  it("confiança 0.84 entra como sugerida", () =>
+    expect(linkStatusForConfidence(0.84)).toBe("sugerida"));
 });
 
 describe("tarefas", () => {
   it("agrupa por Atrasadas, Hoje, Próximos dias e Sem data", () => {
     const g = groupTasks(
-      [{ due_date: "2026-11-01" }, { due_date: "2026-11-09" }, { due_date: "2026-11-12" }, { due_date: null }],
+      [
+        { due_date: "2026-11-01" },
+        { due_date: "2026-11-09" },
+        { due_date: "2026-11-12" },
+        { due_date: null },
+      ],
       "2026-11-09",
     );
-    expect([g.atrasadas.length, g.hoje.length, g.proximos.length, g.sem_data.length]).toEqual([1, 1, 1, 1]);
+    expect([g.atrasadas.length, g.hoje.length, g.proximos.length, g.sem_data.length]).toEqual([
+      1, 1, 1, 1,
+    ]);
   });
 });
 

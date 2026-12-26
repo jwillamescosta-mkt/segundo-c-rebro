@@ -45,16 +45,41 @@ export function SynthesisBox() {
   const [topic, setTopic] = useState("");
   const topTags = useMemo(() => {
     const m = new Map<string, number>();
-    for (const n of notes) for (const t of n.tags) if (!["diario", "sintese", "pergunta", "revisao-semanal"].includes(t)) m.set(t, (m.get(t) ?? 0) + 1);
-    return [...m].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => t);
+    for (const n of notes)
+      for (const t of n.tags)
+        if (!["diario", "sintese", "pergunta", "revisao-semanal"].includes(t))
+          m.set(t, (m.get(t) ?? 0) + 1);
+    return [...m]
+      .filter(([, c]) => c >= 2)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([t]) => t);
   }, [notes]);
 
   return (
     <div className="rounded-xl border bg-panel p-4">
-      <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold"><Layers className="size-4 text-primary" /> Sintetizar um tema</h2>
-      <p className="mb-3 text-xs text-muted-foreground">A IA junta tudo o que você anotou sobre o tema numa nota: ideias principais com fontes, padrões, contradições, lacunas e próximos passos.</p>
-      <form onSubmit={(e) => { e.preventDefault(); go(topic); }} className="flex gap-2">
-        <input value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={120} placeholder="ex.: liderança, vendas, #marketing" aria-label="Tema" className="h-8 flex-1 rounded border bg-background px-2 text-sm outline-none focus:border-primary" />
+      <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
+        <Layers className="size-4 text-primary" /> Sintetizar um tema
+      </h2>
+      <p className="mb-3 text-xs text-muted-foreground">
+        A IA junta tudo o que você anotou sobre o tema numa nota: ideias principais com fontes,
+        padrões, contradições, lacunas e próximos passos.
+      </p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          go(topic);
+        }}
+        className="flex gap-2"
+      >
+        <input
+          value={topic}
+          onChange={(e) => setTopic(e.target.value)}
+          maxLength={120}
+          placeholder="ex.: liderança, vendas, #marketing"
+          aria-label="Tema"
+          className="h-8 flex-1 rounded border bg-background px-2 text-sm outline-none focus:border-primary"
+        />
         <Button type="submit" size="sm" disabled={!!busy || topic.trim().length < 2}>
           {busy === topic && busy ? <Loader2 className="size-3.5 animate-spin" /> : "Sintetizar"}
         </Button>

@@ -49,7 +49,15 @@ export const TYPE_TEXT: Record<string, string> = {
 };
 
 export function TypeDot({ type, className }: { type: string; className?: string }) {
-  return <span className={cn("inline-block size-2 shrink-0 rounded-full", TYPE_DOT[type] ?? "bg-muted-foreground", className)} />;
+  return (
+    <span
+      className={cn(
+        "inline-block size-2 shrink-0 rounded-full",
+        TYPE_DOT[type] ?? "bg-muted-foreground",
+        className,
+      )}
+    />
+  );
 }
 
 export function TypeIcon({ type, className }: { type: string; className?: string }) {

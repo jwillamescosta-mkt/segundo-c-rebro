@@ -45,7 +45,11 @@ export function ensureProfileNote(db: SupabaseClient<Database>, userId: string) 
 }
 
 async function createProfileNote(db: SupabaseClient<Database>, userId: string) {
-  const { data: found, error } = await db.from("notes").select("id").eq("title", PROFILE_TITLE).limit(1);
+  const { data: found, error } = await db
+    .from("notes")
+    .select("id")
+    .eq("title", PROFILE_TITLE)
+    .limit(1);
   if (error || found?.length) return false;
   const { error: insErr } = await db.from("notes").insert({
     user_id: userId,
@@ -56,7 +60,8 @@ async function createProfileNote(db: SupabaseClient<Database>, userId: string) {
     source_kind: "texto",
     status: "pronta",
     pinned: true,
-    summary: "Perfil lido pela IA para entender o contexto das capturas: família, trabalho, rotina e papéis.",
+    summary:
+      "Perfil lido pela IA para entender o contexto das capturas: família, trabalho, rotina e papéis.",
     entities: {},
   });
   return !insErr;
@@ -71,30 +76,37 @@ const runs = new Map<string, Promise<boolean>>();
  * Nunca altera nem apaga notas existentes. Devolve true quando criou.
  */
 export function ensureRulesNote(db: SupabaseClient<Database>, userId: string) {
-  const running = runs.get(userId) ?? (async () => {
-    const { data: found, error } = await db.from("notes").select("id").eq("title", RULES_TITLE).limit(1);
-    if (error || found?.length) return false;
-    const { data: note, error: insErr } = await db
-      .from("notes")
-      .insert({
-        user_id: userId,
-        title: RULES_TITLE,
-        content: RULES_CONTENT,
-        type: "referencia",
-        tags: ["regras", "segundo-cerebro", "privacidade"],
-        source_kind: "texto",
-        status: "pronta",
-        pinned: true,
-        summary: "Regras de captura do segundo cérebro: o que guardar, o que nunca guardar e cinco regras práticas.",
-        entities: {},
-      })
-      .select("id")
-      .single();
-    if (insErr || !note) return false;
-    // Cria a ligação aceita (kind "wikilink") para a nota "Segundo Cérebro", se ela existir.
-    await syncWikilinks(db, userId, note.id, RULES_CONTENT);
-    return true;
-  })().catch(() => false);
+  const running =
+    runs.get(userId) ??
+    (async () => {
+      const { data: found, error } = await db
+        .from("notes")
+        .select("id")
+        .eq("title", RULES_TITLE)
+        .limit(1);
+      if (error || found?.length) return false;
+      const { data: note, error: insErr } = await db
+        .from("notes")
+        .insert({
+          user_id: userId,
+          title: RULES_TITLE,
+          content: RULES_CONTENT,
+          type: "referencia",
+          tags: ["regras", "segundo-cerebro", "privacidade"],
+          source_kind: "texto",
+          status: "pronta",
+          pinned: true,
+          summary:
+            "Regras de captura do segundo cérebro: o que guardar, o que nunca guardar e cinco regras práticas.",
+          entities: {},
+        })
+        .select("id")
+        .single();
+      if (insErr || !note) return false;
+      // Cria a ligação aceita (kind "wikilink") para a nota "Segundo Cérebro", se ela existir.
+      await syncWikilinks(db, userId, note.id, RULES_CONTENT);
+      return true;
+    })().catch(() => false);
   runs.set(userId, running);
   return running;
 }

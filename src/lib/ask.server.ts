@@ -42,29 +42,57 @@ export async function askBrain(db: DB, question: string, history: AskTurn[]) {
     }
     // Sem resultado na busca: usa as notas mais recentes como contexto.
     if (ids.length < 4) {
-      const { data: recent } = await db.from("notes").select("id").order("updated_at", { ascending: false }).limit(8);
-      for (const r of recent ?? []) if (!ids.includes(r.id) && ids.length < MAX_NOTES) ids.push(r.id);
+      const { data: recent } = await db
+        .from("notes")
+        .select("id")
+        .order("updated_at", { ascending: false })
+        .limit(8);
+      for (const r of recent ?? [])
+        if (!ids.includes(r.id) && ids.length < MAX_NOTES) ids.push(r.id);
     }
     const { data: rows } = ids.length
       ? await db.from("notes").select("id,title,type,tags,summary,content,updated_at").in("id", ids)
       : { data: [] };
-    const notes = ids.map((id) => (rows ?? []).find((r) => r.id === id)).filter((n): n is NonNullable<typeof n> => !!n);
+    const notes = ids
+      .map((id) => (rows ?? []).find((r) => r.id === id))
+      .filter((n): n is NonNullable<typeof n> => !!n);
 
     // Agenda dos próximos 14 dias e tarefas atrasadas, para perguntas sobre prioridades e prazos.
     const today = todayContext();
     const until = addDaysISO(today.iso, 14);
     const [{ data: tasks }, { data: events }, core] = await Promise.all([
-      db.from("tasks").select("text,due_date,due_time").eq("done", false).lte("due_date", until).order("due_date").limit(60),
-      db.from("events").select("title,starts_at,all_day,status").gte("starts_at", `${today.iso}T00:00:00-03:00`).lte("starts_at", `${until}T23:59:59-03:00`).order("starts_at").limit(60),
+      db
+        .from("tasks")
+        .select("text,due_date,due_time")
+        .eq("done", false)
+        .lte("due_date", until)
+        .order("due_date")
+        .limit(60),
+      db
+        .from("events")
+        .select("title,starts_at,all_day,status")
+        .gte("starts_at", `${today.iso}T00:00:00-03:00`)
+        .lte("starts_at", `${until}T23:59:59-03:00`)
+        .order("starts_at")
+        .limit(60),
       coreContext(db),
     ]);
     const agenda = [
-      ...(tasks ?? []).map((t) => `- Tarefa${t.due_date! < today.iso ? " (ATRASADA)" : ""}: ${t.text} — ${formatDateBR(t.due_date!)}${t.due_time ? ` ${t.due_time.slice(0, 5)}` : ""}`),
-      ...(events ?? []).map((e) => `- Compromisso${e.status === "sugerido" ? " (não confirmado)" : ""}: ${e.title} — ${formatDateBR(localDate(e.starts_at))}${e.all_day ? "" : ` ${localTime(e.starts_at)}`}`),
+      ...(tasks ?? []).map(
+        (t) =>
+          `- Tarefa${t.due_date! < today.iso ? " (ATRASADA)" : ""}: ${t.text} — ${formatDateBR(t.due_date!)}${t.due_time ? ` ${t.due_time.slice(0, 5)}` : ""}`,
+      ),
+      ...(events ?? []).map(
+        (e) =>
+          `- Compromisso${e.status === "sugerido" ? " (não confirmado)" : ""}: ${e.title} — ${formatDateBR(localDate(e.starts_at))}${e.all_day ? "" : ` ${localTime(e.starts_at)}`}`,
+      ),
     ].join("\n");
 
     const context = notes
-      .map((n) => `### [[${n.title}]] (${n.type}; tags: ${(n.tags ?? []).join(", ")})\n${n.summary ? `Resumo: ${n.summary}\n` : ""}${(n.content ?? "").slice(0, NOTE_CHARS)}`)
+      .map(
+        (n) =>
+          `### [[${n.title}]] (${n.type}; tags: ${(n.tags ?? []).join(", ")})\n${n.summary ? `Resumo: ${n.summary}\n` : ""}${(n.content ?? "").slice(0, NOTE_CHARS)}`,
+      )
       .join("\n\n---\n\n");
 
     const convo = history
@@ -82,7 +110,9 @@ export async function askBrain(db: DB, question: string, history: AskTurn[]) {
       "Quando fizer sentido, termine com 1 a 3 próximos passos práticos ou conexões entre notas que o usuário ainda não fez.";
 
     const user =
-      (core ? `CONTEXTO ESSENCIAL (quem é o usuário, estratégia, clientes, oferta, tom de voz; use para personalizar a resposta):\n${core}\n\n` : "") +
+      (core
+        ? `CONTEXTO ESSENCIAL (quem é o usuário, estratégia, clientes, oferta, tom de voz; use para personalizar a resposta):\n${core}\n\n`
+        : "") +
       `NOTAS RELEVANTES:\n\n${context || "(nenhuma nota encontrada)"}\n\n` +
       `AGENDA (próximos 14 dias e atrasadas):\n${agenda || "(nada marcado)"}\n\n` +
       `METAS ATIVAS:\n${await goalsContext(db)}\n\n` +
@@ -92,13 +122,19 @@ export async function askBrain(db: DB, question: string, history: AskTurn[]) {
     const answer = await chatText(system, [{ type: "text", text: user }]);
     if (!answer) throw new Error("A IA não respondeu.");
     const cited = notes.filter((n) => answer.includes(`[[${n.title}`));
-    return { ok: true as const, answer, sources: cited.map((n) => ({ id: n.id, title: n.title, type: n.type })) };
+    return {
+      ok: true as const,
+      answer,
+      sources: cited.map((n) => ({ id: n.id, title: n.title, type: n.type })),
+    };
   } catch (e) {
     console.error("perguntar", e);
     let error = "Não consegui responder agora. Tente de novo.";
     if (e instanceof GatewayError) {
-      if (e.httpStatus === 402) error = "Créditos de IA esgotados. Adicione créditos e tente de novo.";
-      else if (e.httpStatus === 429) error = "Muitas solicitações à IA agora. Aguarde um pouco e tente de novo.";
+      if (e.httpStatus === 402)
+        error = "Créditos de IA esgotados. Adicione créditos e tente de novo.";
+      else if (e.httpStatus === 429)
+        error = "Muitas solicitações à IA agora. Aguarde um pouco e tente de novo.";
     }
     return { ok: false as const, error };
   }

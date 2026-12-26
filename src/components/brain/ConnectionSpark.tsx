@@ -12,7 +12,13 @@ export function ConnectionSpark({ from, to }: { from: Note; to: Note }) {
   return (
     <div className="flex items-center gap-1">
       <Chip note={from} delay={0} />
-      <svg width="96" height="32" viewBox="0 0 96 32" className="shrink-0 overflow-visible" aria-hidden>
+      <svg
+        width="96"
+        height="32"
+        viewBox="0 0 96 32"
+        className="shrink-0 overflow-visible"
+        aria-hidden
+      >
         <defs>
           <linearGradient id="spark-grad" x1="0" x2="1">
             <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.2" />
@@ -37,10 +43,20 @@ export function ConnectionSpark({ from, to }: { from: Note; to: Note }) {
           [0, 0.9].map((begin) => (
             <g key={begin}>
               <circle r="4.5" fill="var(--primary)" opacity="0.5" filter="url(#spark-glow)">
-                <animateMotion dur="1.8s" begin={`${1.4 + begin}s`} repeatCount="indefinite" path={PATH} />
+                <animateMotion
+                  dur="1.8s"
+                  begin={`${1.4 + begin}s`}
+                  repeatCount="indefinite"
+                  path={PATH}
+                />
               </circle>
               <circle r="1.8" fill="var(--primary)">
-                <animateMotion dur="1.8s" begin={`${1.4 + begin}s`} repeatCount="indefinite" path={PATH} />
+                <animateMotion
+                  dur="1.8s"
+                  begin={`${1.4 + begin}s`}
+                  repeatCount="indefinite"
+                  path={PATH}
+                />
               </circle>
             </g>
           ))}

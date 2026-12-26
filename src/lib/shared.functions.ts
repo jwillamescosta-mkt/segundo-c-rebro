@@ -9,13 +9,17 @@ export const getSharedNoteFn = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: rows, error } = await supabaseAdmin.rpc("get_shared_note", { _token: data.token });
+    const { data: rows, error } = await supabaseAdmin.rpc("get_shared_note", {
+      _token: data.token,
+    });
     if (error) throw new Error("Não foi possível abrir a nota.");
     const n = rows?.[0];
     if (!n) return null;
     let url: string | null = null;
     if (n.attachment_path) {
-      url = (await supabaseAdmin.storage.from("anexos").createSignedUrl(n.attachment_path, 3600)).data?.signedUrl ?? null;
+      url =
+        (await supabaseAdmin.storage.from("anexos").createSignedUrl(n.attachment_path, 3600)).data
+          ?.signedUrl ?? null;
     }
     return { ...n, url };
   });

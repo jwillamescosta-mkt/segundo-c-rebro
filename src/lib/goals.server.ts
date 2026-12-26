@@ -21,9 +21,18 @@ const schema = {
       items: {
         type: "object",
         properties: {
-          text: { type: "string", description: "Ação concreta, começando com verbo, que dá para fazer em até 2 horas." },
-          due_date: { type: ["string", "null"], description: "Data sugerida YYYY-MM-DD a partir de hoje, ou null." },
-          why: { type: "string", description: "Por que esta ação aproxima da meta (até 100 caracteres)." },
+          text: {
+            type: "string",
+            description: "Ação concreta, começando com verbo, que dá para fazer em até 2 horas.",
+          },
+          due_date: {
+            type: ["string", "null"],
+            description: "Data sugerida YYYY-MM-DD a partir de hoje, ou null.",
+          },
+          why: {
+            type: "string",
+            description: "Por que esta ação aproxima da meta (até 100 caracteres).",
+          },
         },
         required: ["text", "due_date", "why"],
       },
@@ -34,7 +43,11 @@ const schema = {
 
 /** Texto curto com as metas ativas e o progresso, para dar contexto à IA (briefing e Perguntar). */
 export async function goalsContext(db: DB) {
-  const { data: goals } = await db.from("goals").select("id,title,area,target_date").eq("status", "ativa").limit(20);
+  const { data: goals } = await db
+    .from("goals")
+    .select("id,title,area,target_date")
+    .eq("status", "ativa")
+    .limit(20);
   if (!goals?.length) return "(nenhuma meta ativa)";
   const ids = goals.map((g) => g.id);
   const [{ data: krs }, { data: tasks }] = await Promise.all([
@@ -44,9 +57,17 @@ export async function goalsContext(db: DB) {
   return goals
     .map((g) => {
       const k = (krs ?? []).filter((x) => x.goal_id === g.id);
-      const pct = Math.round(goalProgress(k, (tasks ?? []).filter((t) => t.goal_id === g.id)) * 100);
+      const pct = Math.round(
+        goalProgress(
+          k,
+          (tasks ?? []).filter((t) => t.goal_id === g.id),
+        ) * 100,
+      );
       const lines = k.map((x) => `  - ${x.title}: ${x.current}/${x.target} ${x.unit ?? ""}`);
-      return [`- ${g.title} (${g.area}; ${pct}%${g.target_date ? `; prazo ${g.target_date}` : ""})`, ...lines].join("\n");
+      return [
+        `- ${g.title} (${g.area}; ${pct}%${g.target_date ? `; prazo ${g.target_date}` : ""})`,
+        ...lines,
+      ].join("\n");
     })
     .join("\n");
 }
@@ -61,9 +82,13 @@ export async function suggestActions(db: DB, goalId: string) {
       db.from("tasks").select("text,done,due_date").eq("goal_id", goalId).limit(50),
     ]);
     const terms = askTerms(`${goal.title} ${goal.why ?? ""}`);
-    const { data: hits } = terms.length ? await db.rpc("search_notes", { q: terms.join(" or ") }) : { data: [] };
+    const { data: hits } = terms.length
+      ? await db.rpc("search_notes", { q: terms.join(" or ") })
+      : { data: [] };
     const ids = (hits ?? []).slice(0, 8).map((h) => h.id);
-    const { data: notes } = ids.length ? await db.from("notes").select("title,summary").in("id", ids) : { data: [] };
+    const { data: notes } = ids.length
+      ? await db.from("notes").select("title,summary").in("id", ids)
+      : { data: [] };
 
     const today = todayContext();
     const progress = Math.round(goalProgress(krs ?? [], tasks ?? []) * 100);
@@ -84,14 +109,23 @@ export async function suggestActions(db: DB, goalId: string) {
     const actions = (r.actions ?? [])
       .filter((a) => a.text?.trim())
       .slice(0, 6)
-      .map((a) => ({ text: a.text.trim().slice(0, 300), why: (a.why ?? "").slice(0, 200), due_date: a.due_date && /^\d{4}-\d{2}-\d{2}$/.test(a.due_date) && a.due_date >= today.iso ? a.due_date : null }));
+      .map((a) => ({
+        text: a.text.trim().slice(0, 300),
+        why: (a.why ?? "").slice(0, 200),
+        due_date:
+          a.due_date && /^\d{4}-\d{2}-\d{2}$/.test(a.due_date) && a.due_date >= today.iso
+            ? a.due_date
+            : null,
+      }));
     return { ok: true as const, actions };
   } catch (e) {
     console.error("plano-meta", goalId, e);
     let error = "Não foi possível sugerir ações agora.";
     if (e instanceof GatewayError) {
-      if (e.httpStatus === 402) error = "Créditos de IA esgotados. Adicione créditos e tente de novo.";
-      else if (e.httpStatus === 429) error = "Muitas solicitações à IA agora. Aguarde um pouco e tente de novo.";
+      if (e.httpStatus === 402)
+        error = "Créditos de IA esgotados. Adicione créditos e tente de novo.";
+      else if (e.httpStatus === 429)
+        error = "Muitas solicitações à IA agora. Aguarde um pouco e tente de novo.";
     }
     return { ok: false as const, error };
   }

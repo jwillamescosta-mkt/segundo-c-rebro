@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { AudioLines, Download, FileText, Loader2, ShieldCheck, Trash2 } from "lucide-react";
-import { OUTBOX_EVENT, listQueued, queuedFile, removeQueued, type QueuedCapture } from "@/lib/offline-queue";
+import {
+  OUTBOX_EVENT,
+  listQueued,
+  queuedFile,
+  removeQueued,
+  type QueuedCapture,
+} from "@/lib/offline-queue";
 import { useApp } from "./app-context";
 
 function download(it: QueuedCapture) {
@@ -21,7 +27,10 @@ export function OutboxStatus() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const load = () => void listQueued().then(setItems).catch(() => {});
+    const load = () =>
+      void listQueued()
+        .then(setItems)
+        .catch(() => {});
     load();
     window.addEventListener(OUTBOX_EVENT, load);
     return () => window.removeEventListener(OUTBOX_EVENT, load);
@@ -42,9 +51,12 @@ export function OutboxStatus() {
               <ShieldCheck className="size-4 shrink-0 text-[#ffc46b]" />
               <p className="min-w-0 flex-1">
                 <span className="font-medium">
-                  {items.length} captura{items.length > 1 ? "s" : ""} guardada{items.length > 1 ? "s" : ""} neste aparelho
+                  {items.length} captura{items.length > 1 ? "s" : ""} guardada
+                  {items.length > 1 ? "s" : ""} neste aparelho
                 </span>
-                <span className="block text-xs text-muted-foreground">Nada se perde: o envio se repete sozinho até dar certo.</span>
+                <span className="block text-xs text-muted-foreground">
+                  Nada se perde: o envio se repete sozinho até dar certo.
+                </span>
               </p>
               <button
                 disabled={busy}
@@ -61,22 +73,44 @@ export function OutboxStatus() {
             <ul className="mt-2 space-y-1.5">
               {items.map((it) => (
                 <li key={it.id} className="flex items-start gap-2 text-xs">
-                  {it.file ? <AudioLines className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" /> : <FileText className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />}
+                  {it.file ? (
+                    <AudioLines className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                  ) : (
+                    <FileText className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{it.text || it.fileName || "Captura"}</span>
                     <span className="text-muted-foreground">
-                      {new Date(it.createdAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                      {new Date(it.createdAt).toLocaleString("pt-BR", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
                       {it.file ? ` · ${Math.max(1, Math.round(it.file.size / 1024))} KB` : ""}
                     </span>
-                    {it.lastError && <span className="block text-destructive">Última tentativa: {it.lastError}</span>}
+                    {it.lastError && (
+                      <span className="block text-destructive">
+                        Última tentativa: {it.lastError}
+                      </span>
+                    )}
                   </span>
                   {it.file && (
-                    <button onClick={() => download(it)} aria-label="Baixar o arquivo" title="Baixar uma cópia" className="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground">
+                    <button
+                      onClick={() => download(it)}
+                      aria-label="Baixar o arquivo"
+                      title="Baixar uma cópia"
+                      className="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                    >
                       <Download className="size-3.5" />
                     </button>
                   )}
                   <button
-                    onClick={() => confirm("Descartar esta captura? Ela ainda não foi enviada e será apagada deste aparelho.") && void removeQueued(it.id)}
+                    onClick={() =>
+                      confirm(
+                        "Descartar esta captura? Ela ainda não foi enviada e será apagada deste aparelho.",
+                      ) && void removeQueued(it.id)
+                    }
                     aria-label="Descartar captura"
                     title="Descartar"
                     className="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-destructive"

@@ -18,21 +18,35 @@ function b64(buf: ArrayBuffer) {
 export async function transcribeWithFallbacks(buf: ArrayBuffer, ext: string, chat: Chat) {
   const mime = audioMime(ext);
   const file = () => new File([buf], `audio.${ext || "m4a"}`, { type: mime });
-  const dedicated = (model: "openai/gpt-4o-transcribe" | "openai/gpt-4o-mini-transcribe" | "google/gemini-3.5-transcribe", extra: Record<string, unknown> = {}) => async () => {
-    // O tipo do SDK varia por modelo; todos aceitam `file`, e `language` só os da OpenAI.
-    const r = await transcribeAudio({ model, file: file(), ...extra } as never);
-    const out = r as unknown as string | { text?: string };
-    return (typeof out === "string" ? out : out.text ?? "").trim();
-  };
+  const dedicated =
+    (
+      model:
+        | "openai/gpt-4o-transcribe"
+        | "openai/gpt-4o-mini-transcribe"
+        | "google/gemini-3.5-transcribe",
+      extra: Record<string, unknown> = {},
+    ) =>
+    async () => {
+      // O tipo do SDK varia por modelo; todos aceitam `file`, e `language` só os da OpenAI.
+      const r = await transcribeAudio({ model, file: file(), ...extra } as never);
+      const out = r as unknown as string | { text?: string };
+      return (typeof out === "string" ? out : (out.text ?? "")).trim();
+    };
   const viaChatFile = async () =>
     chat(SYSTEM, [
       { type: "text", text: "Transcreva este áudio." },
-      { type: "file", file: { file_data: `data:${mime};base64,${b64(buf)}`, filename: `audio.${ext || "m4a"}` } },
+      {
+        type: "file",
+        file: { file_data: `data:${mime};base64,${b64(buf)}`, filename: `audio.${ext || "m4a"}` },
+      },
     ]);
   const viaChatAudio = async () =>
     chat(SYSTEM, [
       { type: "text", text: "Transcreva este áudio." },
-      { type: "input_audio", input_audio: { data: b64(buf), format: ext === "weba" ? "webm" : ext || "webm" } },
+      {
+        type: "input_audio",
+        input_audio: { data: b64(buf), format: ext === "weba" ? "webm" : ext || "webm" },
+      },
     ]);
 
   const steps: [string, () => Promise<string>][] = [
@@ -57,5 +71,7 @@ export async function transcribeWithFallbacks(buf: ArrayBuffer, ext: string, cha
       failures.push(`${name}: ${describeError(e)}`);
     }
   }
-  throw new Error(`Não consegui transcrever o áudio (.${ext}). ${failures.join(" | ")}`.slice(0, 600));
+  throw new Error(
+    `Não consegui transcrever o áudio (.${ext}). ${failures.join(" | ")}`.slice(0, 600),
+  );
 }

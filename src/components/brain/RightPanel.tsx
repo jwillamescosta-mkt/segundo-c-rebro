@@ -6,7 +6,16 @@ import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { createManualLink, fetchContents, findMentions, setLinkStatus, setSharing, setTaskDone, updateNote, type NoteMeta } from "@/lib/brain";
+import {
+  createManualLink,
+  fetchContents,
+  findMentions,
+  setLinkStatus,
+  setSharing,
+  setTaskDone,
+  updateNote,
+  type NoteMeta,
+} from "@/lib/brain";
 import { NOTE_TYPES, mergeTags } from "@/lib/markdown-utils";
 import { formatDateBR } from "@/lib/tasks-utils";
 import { localNeighborhood, buildGraph } from "@/lib/graph-data";
@@ -16,11 +25,24 @@ import { LazyGraph } from "./LazyGraph";
 import { AnimatePresence, motion } from "motion/react";
 import { EASE, StaggerItem, StaggerList } from "./motion";
 
-function Section({ title, count, children, defaultOpen = true }: { title: string; count?: number; children: ReactNode; defaultOpen?: boolean }) {
+function Section({
+  title,
+  count,
+  children,
+  defaultOpen = true,
+}: {
+  title: string;
+  count?: number;
+  children: ReactNode;
+  defaultOpen?: boolean;
+}) {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <section className="border-b">
-      <button onClick={() => setOpen(!open)} className="flex w-full items-center gap-1.5 px-3 py-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground hover:text-foreground">
+      <button
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center gap-1.5 px-3 py-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground hover:text-foreground"
+      >
         <ChevronDown className={cn("size-3 transition-transform", !open && "-rotate-90")} />
         {title}
         {count !== undefined && <span className="ml-auto font-mono">{count}</span>}
@@ -57,11 +79,14 @@ function NoteSidePanel({ note }: { note: NoteMeta }) {
   const [tagInput, setTagInput] = useState("");
 
   const mine = links.filter((l) => l.source_note_id === note.id || l.target_note_id === note.id);
-  const other = (l: (typeof links)[number]) => byId.get(l.source_note_id === note.id ? l.target_note_id : l.source_note_id);
+  const other = (l: (typeof links)[number]) =>
+    byId.get(l.source_note_id === note.id ? l.target_note_id : l.source_note_id);
   const suggested = mine.filter((l) => l.status === "sugerida");
   const accepted = mine.filter((l) => l.status === "aceita");
   const backlinks = links.filter((l) => l.target_note_id === note.id && l.status === "aceita");
-  const linkedIds = new Set(mine.map((l) => (l.source_note_id === note.id ? l.target_note_id : l.source_note_id)));
+  const linkedIds = new Set(
+    mine.map((l) => (l.source_note_id === note.id ? l.target_note_id : l.source_note_id)),
+  );
   // Menções e trechos vêm do servidor: a lista em memória não carrega o conteúdo das notas.
   const unlinkedQ = useQuery({
     queryKey: ["mentions", note.id, note.title, mine.length],
@@ -70,7 +95,9 @@ function NoteSidePanel({ note }: { note: NoteMeta }) {
     staleTime: 60_000,
   });
   const unlinked = unlinkedQ.data ?? [];
-  const backlinkIds = links.filter((l) => l.target_note_id === note.id && l.status === "aceita").map((l) => l.source_note_id);
+  const backlinkIds = links
+    .filter((l) => l.target_note_id === note.id && l.status === "aceita")
+    .map((l) => l.source_note_id);
   const contents = useQuery({
     queryKey: ["contents", backlinkIds.join(",")],
     queryFn: () => fetchContents(backlinkIds.slice(0, 50)),
@@ -110,44 +137,84 @@ function NoteSidePanel({ note }: { note: NoteMeta }) {
         ) : (
           <ul className="space-y-2">
             <AnimatePresence initial={false}>
-            {suggested.map((l, idx) => {
-              const o = other(l);
-              if (!o) return null;
-              const pct = Math.round(Number(l.confidence ?? 0) * 100);
-              return (
-                <motion.li
-                  key={l.id}
-                  layout
-                  initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1, transition: { delay: idx * 0.05, ease: EASE } }}
-                  exit={{ opacity: 0, x: 24, height: 0, marginTop: 0, paddingTop: 0, paddingBottom: 0, transition: { duration: 0.25 } }}
-                  whileHover={{ y: -2, boxShadow: "0 6px 20px -8px color-mix(in oklab, var(--primary) 45%, transparent)" }}
-                  className="overflow-hidden rounded-md border bg-background p-2"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <motion.span animate={{ rotate: [0, 18, -12, 0], scale: [1, 1.25, 1] }} transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 2.5 }}>
-                      <Sparkles className="size-3 text-primary" />
-                    </motion.span>
-                    <Link to="/nota/$id" params={{ id: o.id }} className="truncate font-medium hover:text-primary">
-                      {o.title}
-                    </Link>
-                    <span className="ml-auto font-mono text-[10px] text-muted-foreground">{pct}%</span>
-                  </div>
-                  <div className="mt-1.5 h-0.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
-                    <motion.div className="h-full rounded-full bg-primary" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.9, ease: EASE, delay: 0.15 + idx * 0.05 }} />
-                  </div>
-                  {l.reason && <p className="mt-1 text-xs text-muted-foreground">{l.reason}</p>}
-                  <div className="mt-2 flex gap-1">
-                    <button onClick={() => act(setLinkStatus(l.id, "aceita"))} className="flex items-center gap-1 rounded bg-primary px-2 py-0.5 text-xs text-primary-foreground hover:bg-primary/90">
-                      <Check className="size-3" /> Aceitar
-                    </button>
-                    <button onClick={() => act(setLinkStatus(l.id, "rejeitada"))} className="flex items-center gap-1 rounded border px-2 py-0.5 text-xs hover:bg-secondary">
-                      <X className="size-3" /> Rejeitar
-                    </button>
-                  </div>
-                </motion.li>
-              );
-            })}
+              {suggested.map((l, idx) => {
+                const o = other(l);
+                if (!o) return null;
+                const pct = Math.round(Number(l.confidence ?? 0) * 100);
+                return (
+                  <motion.li
+                    key={l.id}
+                    layout
+                    initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                    animate={{
+                      opacity: 1,
+                      y: 0,
+                      scale: 1,
+                      transition: { delay: idx * 0.05, ease: EASE },
+                    }}
+                    exit={{
+                      opacity: 0,
+                      x: 24,
+                      height: 0,
+                      marginTop: 0,
+                      paddingTop: 0,
+                      paddingBottom: 0,
+                      transition: { duration: 0.25 },
+                    }}
+                    whileHover={{
+                      y: -2,
+                      boxShadow:
+                        "0 6px 20px -8px color-mix(in oklab, var(--primary) 45%, transparent)",
+                    }}
+                    className="overflow-hidden rounded-md border bg-background p-2"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <motion.span
+                        animate={{ rotate: [0, 18, -12, 0], scale: [1, 1.25, 1] }}
+                        transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 2.5 }}
+                      >
+                        <Sparkles className="size-3 text-primary" />
+                      </motion.span>
+                      <Link
+                        to="/nota/$id"
+                        params={{ id: o.id }}
+                        className="truncate font-medium hover:text-primary"
+                      >
+                        {o.title}
+                      </Link>
+                      <span className="ml-auto font-mono text-[10px] text-muted-foreground">
+                        {pct}%
+                      </span>
+                    </div>
+                    <div
+                      className="mt-1.5 h-0.5 overflow-hidden rounded-full bg-secondary"
+                      aria-hidden
+                    >
+                      <motion.div
+                        className="h-full rounded-full bg-primary"
+                        initial={{ width: 0 }}
+                        animate={{ width: `${pct}%` }}
+                        transition={{ duration: 0.9, ease: EASE, delay: 0.15 + idx * 0.05 }}
+                      />
+                    </div>
+                    {l.reason && <p className="mt-1 text-xs text-muted-foreground">{l.reason}</p>}
+                    <div className="mt-2 flex gap-1">
+                      <button
+                        onClick={() => act(setLinkStatus(l.id, "aceita"))}
+                        className="flex items-center gap-1 rounded bg-primary px-2 py-0.5 text-xs text-primary-foreground hover:bg-primary/90"
+                      >
+                        <Check className="size-3" /> Aceitar
+                      </button>
+                      <button
+                        onClick={() => act(setLinkStatus(l.id, "rejeitada"))}
+                        className="flex items-center gap-1 rounded border px-2 py-0.5 text-xs hover:bg-secondary"
+                      >
+                        <X className="size-3" /> Rejeitar
+                      </button>
+                    </div>
+                  </motion.li>
+                );
+              })}
             </AnimatePresence>
           </ul>
         )}
@@ -162,13 +229,20 @@ function NoteSidePanel({ note }: { note: NoteMeta }) {
               const o = byId.get(l.source_note_id);
               if (!o) return null;
               const c = contents?.get(o.id) ?? "";
-              const snip = snippetAround(c, `[[${note.title}`) ?? snippetAround(c, note.title) ?? o.summary;
+              const snip =
+                snippetAround(c, `[[${note.title}`) ?? snippetAround(c, note.title) ?? o.summary;
               return (
                 <StaggerItem key={l.id}>
-                  <Link to="/nota/$id" params={{ id: o.id }} className="flex items-center gap-1.5 font-medium hover:text-primary">
+                  <Link
+                    to="/nota/$id"
+                    params={{ id: o.id }}
+                    className="flex items-center gap-1.5 font-medium hover:text-primary"
+                  >
                     <TypeIcon type={o.type} /> <span className="truncate">{o.title}</span>
                   </Link>
-                  {snip && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{snip}</p>}
+                  {snip && (
+                    <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{snip}</p>
+                  )}
                 </StaggerItem>
               );
             })}
@@ -183,9 +257,17 @@ function NoteSidePanel({ note }: { note: NoteMeta }) {
                 .map((l) => {
                   const o = byId.get(l.target_note_id);
                   return o ? (
-                    <Link key={l.id} to="/nota/$id" params={{ id: o.id }} title={l.reason ?? undefined} className="rounded border px-1.5 py-0.5 text-xs hover:border-primary">
+                    <Link
+                      key={l.id}
+                      to="/nota/$id"
+                      params={{ id: o.id }}
+                      title={l.reason ?? undefined}
+                      className="rounded border px-1.5 py-0.5 text-xs hover:border-primary"
+                    >
                       {o.title}
-                      {l.kind === "ia" && l.reason && <span className="ml-1 text-muted-foreground">· {l.reason}</span>}
+                      {l.kind === "ia" && l.reason && (
+                        <span className="ml-1 text-muted-foreground">· {l.reason}</span>
+                      )}
                     </Link>
                   ) : null;
                 })}
@@ -194,7 +276,11 @@ function NoteSidePanel({ note }: { note: NoteMeta }) {
         )}
       </Section>
 
-      <Section title="Menções não ligadas" count={unlinked.length} defaultOpen={unlinked.length > 0}>
+      <Section
+        title="Menções não ligadas"
+        count={unlinked.length}
+        defaultOpen={unlinked.length > 0}
+      >
         {unlinked.length === 0 ? (
           <p className="text-xs text-muted-foreground">Nenhuma menção solta ao título.</p>
         ) : (
@@ -202,13 +288,21 @@ function NoteSidePanel({ note }: { note: NoteMeta }) {
             {unlinked.map((o) => (
               <li key={o.id} className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
-                  <Link to="/nota/$id" params={{ id: o.id }} className="block truncate font-medium hover:text-primary">
+                  <Link
+                    to="/nota/$id"
+                    params={{ id: o.id }}
+                    className="block truncate font-medium hover:text-primary"
+                  >
                     {o.title}
                   </Link>
-                  <p className="line-clamp-2 text-xs text-muted-foreground">{snippetAround(o.content, note.title)}</p>
+                  <p className="line-clamp-2 text-xs text-muted-foreground">
+                    {snippetAround(o.content, note.title)}
+                  </p>
                 </div>
                 <button
-                  onClick={() => act(createManualLink(o.id, note.id, "Menciona o título"), "Ligado")}
+                  onClick={() =>
+                    act(createManualLink(o.id, note.id, "Menciona o título"), "Ligado")
+                  }
                   className="flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 text-xs hover:bg-secondary"
                 >
                   <Link2 className="size-3" /> Ligar
@@ -228,11 +322,23 @@ function NoteSidePanel({ note }: { note: NoteMeta }) {
               <li key={t.id} className="flex items-start gap-2">
                 <Checkbox
                   checked={t.done}
-                  onCheckedChange={(v) => act(setTaskDone(t.id, !!v)).then(() => qc.invalidateQueries({ queryKey: ["tasks"] }))}
+                  onCheckedChange={(v) =>
+                    act(setTaskDone(t.id, !!v)).then(() =>
+                      qc.invalidateQueries({ queryKey: ["tasks"] }),
+                    )
+                  }
                   className="mt-0.5"
                 />
-                <span className={cn("flex-1 text-xs", t.done && "text-muted-foreground line-through")}>{t.text}</span>
-                {t.due_date && <span className="font-mono text-[10px] text-muted-foreground">{formatDateBR(t.due_date)}</span>}
+                <span
+                  className={cn("flex-1 text-xs", t.done && "text-muted-foreground line-through")}
+                >
+                  {t.text}
+                </span>
+                {t.due_date && (
+                  <span className="font-mono text-[10px] text-muted-foreground">
+                    {formatDateBR(t.due_date)}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
@@ -252,7 +358,9 @@ function NoteSidePanel({ note }: { note: NoteMeta }) {
               onNodeClick={(id) => navigate({ to: "/nota/$id", params: { id } })}
             />
           ) : (
-            <div className="flex h-full items-center justify-center text-xs text-muted-foreground">Sem vizinhos ainda.</div>
+            <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+              Sem vizinhos ainda.
+            </div>
           )}
         </div>
       </Section>
@@ -281,7 +389,12 @@ function NoteSidePanel({ note }: { note: NoteMeta }) {
               {note.tags.map((t) => (
                 <span key={t} className="tag-pill flex items-center gap-0.5">
                   #{t}
-                  <button onClick={() => act(updateNote(note.id, { tags: note.tags.filter((x) => x !== t) }))} aria-label={`Remover ${t}`}>
+                  <button
+                    onClick={() =>
+                      act(updateNote(note.id, { tags: note.tags.filter((x) => x !== t) }))
+                    }
+                    aria-label={`Remover ${t}`}
+                  >
                     <X className="size-2.5" />
                   </button>
                 </span>
@@ -303,24 +416,35 @@ function NoteSidePanel({ note }: { note: NoteMeta }) {
           <Row k="Origem" v={note.source_kind} />
           <Row k="Criada" v={new Date(note.created_at).toLocaleString("pt-BR")} mono />
           <Row k="Atualizada" v={new Date(note.updated_at).toLocaleString("pt-BR")} mono />
-          {note.entities && typeof note.entities === "object" && !Array.isArray(note.entities) &&
+          {note.entities &&
+            typeof note.entities === "object" &&
+            !Array.isArray(note.entities) &&
             (["pessoas", "clientes", "projetos"] as const).map((k) => {
               const v = (note.entities as Record<string, unknown>)[k];
-              return Array.isArray(v) && v.length ? <Row key={k} k={k.charAt(0).toUpperCase() + k.slice(1)} v={v.join(", ")} /> : null;
+              return Array.isArray(v) && v.length ? (
+                <Row key={k} k={k.charAt(0).toUpperCase() + k.slice(1)} v={v.join(", ")} />
+              ) : null;
             })}
           <div className="flex items-center justify-between border-t pt-2.5">
             <dt>
               <span className="text-foreground">Compartilhar</span>
               <p className="text-[11px] text-muted-foreground">Página pública somente leitura</p>
             </dt>
-            <Switch checked={note.is_shared} onCheckedChange={(v) => act(setSharing(note, v), v ? "Link público criado" : "Compartilhamento revogado")} />
+            <Switch
+              checked={note.is_shared}
+              onCheckedChange={(v) =>
+                act(setSharing(note, v), v ? "Link público criado" : "Compartilhamento revogado")
+              }
+            />
           </div>
           {note.is_shared && shareUrl && (
             <div className="flex items-center gap-1 rounded border bg-background px-2 py-1">
               <span className="truncate font-mono text-[10px]">{shareUrl}</span>
               <button
                 className="ml-auto shrink-0 text-muted-foreground hover:text-foreground"
-                onClick={() => navigator.clipboard.writeText(shareUrl).then(() => toast.success("Link copiado"))}
+                onClick={() =>
+                  navigator.clipboard.writeText(shareUrl).then(() => toast.success("Link copiado"))
+                }
                 aria-label="Copiar link"
               >
                 <Copy className="size-3" />

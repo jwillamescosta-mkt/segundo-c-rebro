@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import ForceGraph2D, { type ForceGraphMethods, type NodeObject, type LinkObject } from "react-force-graph-2d";
+import ForceGraph2D, {
+  type ForceGraphMethods,
+  type NodeObject,
+  type LinkObject,
+} from "react-force-graph-2d";
 import { useReducedMotion } from "motion/react";
 import { useGraphColors } from "./graph-colors";
 
@@ -38,7 +42,16 @@ function endId(x: unknown) {
   return typeof x === "object" && x ? (x as N).id : (x as string);
 }
 
-export default function GraphCanvas({ nodes, links, onNodeClick, highlight, focusId, repulsion = 180, distance = 60, compact }: Props) {
+export default function GraphCanvas({
+  nodes,
+  links,
+  onNodeClick,
+  highlight,
+  focusId,
+  repulsion = 180,
+  distance = 60,
+  compact,
+}: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const fg = useRef<ForceGraphMethods<N, L> | undefined>(undefined);
   const [size, setSize] = useState({ w: 300, h: 300 });
@@ -48,15 +61,18 @@ export default function GraphCanvas({ nodes, links, onNodeClick, highlight, focu
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => e && setSize({ w: e.contentRect.width, h: e.contentRect.height }));
+    const ro = new ResizeObserver(
+      ([e]) => e && setSize({ w: e.contentRect.width, h: e.contentRect.height }),
+    );
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
-
-
   // stable graph data object (keeps positions across renders)
-  const data = useMemo(() => ({ nodes: nodes.map((n) => ({ ...n })), links: links.map((l) => ({ ...l })) }), [nodes, links]);
+  const data = useMemo(
+    () => ({ nodes: nodes.map((n) => ({ ...n })), links: links.map((l) => ({ ...l })) }),
+    [nodes, links],
+  );
 
   const adj = useMemo(() => {
     const m = new Map<string, Set<string>>();
@@ -81,7 +97,8 @@ export default function GraphCanvas({ nodes, links, onNodeClick, highlight, focu
 
   const active = hover ?? focusId ?? null;
   const activeSet = active ? new Set([active, ...(adj.get(active) ?? [])]) : null;
-  const isActiveLink = (l: L) => !!active && (endId(l.source) === active || endId(l.target) === active);
+  const isActiveLink = (l: L) =>
+    !!active && (endId(l.source) === active || endId(l.target) === active);
 
   // Animação: nascimento dos nós, transição suave do foco e ondas no nó ativo.
   const reduced = useReducedMotion();
@@ -120,7 +137,9 @@ export default function GraphCanvas({ nodes, links, onNodeClick, highlight, focu
         linkColor={(l) => {
           const s = endId(l.source);
           const t = endId(l.target);
-          const on = activeSet ? activeSet.has(s) && activeSet.has(t) && (s === active || t === active) : true;
+          const on = activeSet
+            ? activeSet.has(s) && activeSet.has(t) && (s === active || t === active)
+            : true;
           if (!on) return "transparent";
           if (active) return colors.primary;
           return l.suggested ? colors.sugg : colors.link;
@@ -129,7 +148,9 @@ export default function GraphCanvas({ nodes, links, onNodeClick, highlight, focu
         linkWidth={(l) => (isActiveLink(l) ? 1.8 : 0.8)}
         linkCurvature={0.12}
         // "Sinapses": pulsos que viajam pelas ligações; mais rápidos e intensos no nó em foco.
-        linkDirectionalParticles={(l) => (reduced ? 0 : isActiveLink(l) ? 4 : activeSet || l.suggested || big ? 0 : 1)}
+        linkDirectionalParticles={(l) =>
+          reduced ? 0 : isActiveLink(l) ? 4 : activeSet || l.suggested || big ? 0 : 1
+        }
         linkDirectionalParticleSpeed={(l) => (isActiveLink(l) ? 0.014 : 0.004)}
         linkDirectionalParticleWidth={(l) => (isActiveLink(l) ? 3 : 1.6)}
         linkDirectionalParticleColor={() => colors.primary}
@@ -152,12 +173,15 @@ export default function GraphCanvas({ nodes, links, onNodeClick, highlight, focu
           const now = performance.now();
           const id = n.id as string;
           if (!bornAt.current.has(id)) bornAt.current.set(id, now + Math.random() * 400);
-          const grow = reduced ? 1 : easeOutBack(Math.min(1, Math.max(0, (now - bornAt.current.get(id)!) / 700)));
+          const grow = reduced
+            ? 1
+            : easeOutBack(Math.min(1, Math.max(0, (now - bornAt.current.get(id)!) / 700)));
           if (grow <= 0) return;
           const base = 3 + Math.sqrt(n.degree) * 1.9;
           const isActive = id === active;
           const neighbor = !!activeSet?.has(id) && !isActive;
-          const breathe = !reduced && (isActive || neighbor) ? 1 + 0.08 * Math.sin(now / 260 + id.length) : 1;
+          const breathe =
+            !reduced && (isActive || neighbor) ? 1 + 0.08 * Math.sin(now / 260 + id.length) : 1;
           const r = base * grow * breathe;
           const color = colors[n.type] ?? colors.label;
           const fade = reduced ? 1 : Math.min(1, (now - focusAt.current) / 280);
@@ -167,7 +191,7 @@ export default function GraphCanvas({ nodes, links, onNodeClick, highlight, focu
           // Ondas saindo do nó em foco
           if (isActive && !reduced) {
             for (let k = 0; k < 2; k++) {
-              const p = ((now / 1400 + k / 2) % 1 + 1) % 1;
+              const p = (((now / 1400 + k / 2) % 1) + 1) % 1;
               ctx.beginPath();
               ctx.arc(n.x!, n.y!, r + p * 18, 0, 2 * Math.PI);
               ctx.strokeStyle = colors.primary;
@@ -193,7 +217,11 @@ export default function GraphCanvas({ nodes, links, onNodeClick, highlight, focu
             ctx.strokeStyle = colors.primary;
             ctx.stroke();
           }
-          const showLabel = scale > (compact ? 1.2 : 1.6) || id === hover || id === focusId || (activeSet?.has(id) ?? false);
+          const showLabel =
+            scale > (compact ? 1.2 : 1.6) ||
+            id === hover ||
+            id === focusId ||
+            (activeSet?.has(id) ?? false);
           if (showLabel && !dim) {
             const fs = Math.max(11 / scale, 2);
             ctx.font = `${fs}px Inter, sans-serif`;

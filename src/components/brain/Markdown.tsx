@@ -39,9 +39,12 @@ function preprocess(md: string) {
     .map((seg, i) => {
       if (i % 2 === 1) return seg;
       return seg
-        .replace(/\[\[([^[\]|#\n]+)(?:#[^[\]|\n]*)?(?:\|([^[\]\n]+))?\]\]/g, (_m, t: string, alias?: string) => {
-          return `[${(alias ?? t).trim()}](wikilink:${encodeURIComponent(t.trim())})`;
-        })
+        .replace(
+          /\[\[([^[\]|#\n]+)(?:#[^[\]|\n]*)?(?:\|([^[\]\n]+))?\]\]/g,
+          (_m, t: string, alias?: string) => {
+            return `[${(alias ?? t).trim()}](wikilink:${encodeURIComponent(t.trim())})`;
+          },
+        )
         .replace(/(^|[\s(])#([\p{L}\p{N}][\p{L}\p{N}_/-]*)/gu, (m, pre: string, tag: string) =>
           /^\d+$/.test(tag) ? m : `${pre}[#${tag}](tag:${encodeURIComponent(tag)})`,
         );
@@ -57,7 +60,12 @@ export function useOpenWikilink() {
     const found = notes.find((n) => normalizeTitle(n.title) === normalizeTitle(title));
     if (found) return navigate({ to: "/nota/$id", params: { id: found.id } });
     try {
-      const n = await createNote({ title: title.trim(), content: `# ${title.trim()}\n\n`, type: "ideia", status: "pronta" });
+      const n = await createNote({
+        title: title.trim(),
+        content: `# ${title.trim()}\n\n`,
+        type: "ideia",
+        status: "pronta",
+      });
       qc.setQueryData<Note[]>(["notes"], (old) => [n, ...(old ?? [])]);
       toast.success(`Nota “${title}” criada`);
       navigate({ to: "/nota/$id", params: { id: n.id } });
@@ -101,10 +109,20 @@ export function Markdown({ content, onTag }: { content: string; onTag?: (t: stri
                   <HoverCardTrigger asChild>{link}</HoverCardTrigger>
                   <HoverCardContent align="start" className="w-72 space-y-1.5 p-3 text-sm">
                     <p className="flex items-center gap-1.5 font-medium">
-                      <TypeIcon type={target.type} /> <span className="truncate">{target.title}</span>
+                      <TypeIcon type={target.type} />{" "}
+                      <span className="truncate">{target.title}</span>
                     </p>
-                    <p className="line-clamp-4 text-xs text-muted-foreground">{target.summary || "Sem resumo ainda."}</p>
-                    {target.tags.length > 0 && <p className="truncate text-[11px] text-primary">{target.tags.slice(0, 5).map((x) => `#${x}`).join(" ")}</p>}
+                    <p className="line-clamp-4 text-xs text-muted-foreground">
+                      {target.summary || "Sem resumo ainda."}
+                    </p>
+                    {target.tags.length > 0 && (
+                      <p className="truncate text-[11px] text-primary">
+                        {target.tags
+                          .slice(0, 5)
+                          .map((x) => `#${x}`)
+                          .join(" ")}
+                      </p>
+                    )}
                   </HoverCardContent>
                 </HoverCard>
               );
@@ -135,7 +153,10 @@ export function Markdown({ content, onTag }: { content: string; onTag?: (t: stri
 
 /** Read-only markdown with no app context (public share page). */
 export function PlainMarkdown({ content }: { content: string }) {
-  const md = content.replace(/\[\[([^[\]|#\n]+)(?:#[^[\]|\n]*)?(?:\|([^[\]\n]+))?\]\]/g, (_m, t: string, a?: string) => `**${(a ?? t).trim()}**`);
+  const md = content.replace(
+    /\[\[([^[\]|#\n]+)(?:#[^[\]|\n]*)?(?:\|([^[\]\n]+))?\]\]/g,
+    (_m, t: string, a?: string) => `**${(a ?? t).trim()}**`,
+  );
   return (
     <div className="prose-brain">
       <ReactMarkdown
@@ -143,7 +164,11 @@ export function PlainMarkdown({ content }: { content: string }) {
         components={{
           img: ({ src, alt }) => <ExternalImage src={src} alt={alt} />,
           a: ({ href, children }) => (
-            <a href={href && /^(https?:|mailto:)/i.test(href) ? href : undefined} target="_blank" rel="noreferrer noopener">
+            <a
+              href={href && /^(https?:|mailto:)/i.test(href) ? href : undefined}
+              target="_blank"
+              rel="noreferrer noopener"
+            >
               {children}
             </a>
           ),

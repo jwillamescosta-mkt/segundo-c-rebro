@@ -18,7 +18,12 @@ export function brainPulse(notes: { created_at: string; type: string }[], today:
     return { date, count: perDay.get(date) ?? 0 };
   });
   let streak = 0;
-  for (let d = perDay.has(today) ? today : addDaysISO(today, -1); perDay.has(d); d = addDaysISO(d, -1)) streak++;
+  for (
+    let d = perDay.has(today) ? today : addDaysISO(today, -1);
+    perDay.has(d);
+    d = addDaysISO(d, -1)
+  )
+    streak++;
   return { days, streak, today: perDay.get(today) ?? 0 };
 }
 

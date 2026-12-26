@@ -35,7 +35,9 @@ export function cleanTopics(raw: unknown): Topic[] {
   const seen = new Set<string>();
   const out: Topic[] = [];
   for (const t of raw as Partial<Topic>[]) {
-    const title = String(t?.title ?? "").trim().slice(0, 120);
+    const title = String(t?.title ?? "")
+      .trim()
+      .slice(0, 120);
     const content = String(t?.content ?? "").trim();
     const key = normalizeTitle(title);
     const confidence = clamp01(t?.confidence);
@@ -44,9 +46,19 @@ export function cleanTopics(raw: unknown): Topic[] {
     out.push({
       title,
       content,
-      summary: String(t?.summary ?? "").trim().slice(0, 400),
-      type: (NOTE_TYPE_VALUES as string[]).includes(String(t?.type)) && t?.type !== "diario" ? String(t?.type) : "ideia",
-      tags: Array.isArray(t?.tags) ? t.tags.map((x) => String(x).trim().replace(/^#/, "").toLowerCase()).filter(Boolean).slice(0, 5) : [],
+      summary: String(t?.summary ?? "")
+        .trim()
+        .slice(0, 400),
+      type:
+        (NOTE_TYPE_VALUES as string[]).includes(String(t?.type)) && t?.type !== "diario"
+          ? String(t?.type)
+          : "ideia",
+      tags: Array.isArray(t?.tags)
+        ? t.tags
+            .map((x) => String(x).trim().replace(/^#/, "").toLowerCase())
+            .filter(Boolean)
+            .slice(0, 5)
+        : [],
       confidence,
     });
     if (out.length === MAX_TOPICS) break;
@@ -61,14 +73,18 @@ export function cleanRefs(raw: unknown): EntityRef[] {
   const seen = new Set<string>();
   const out: EntityRef[] = [];
   for (const r of raw as Partial<EntityRef>[]) {
-    const name = String(r?.name ?? "").trim().slice(0, 80);
+    const name = String(r?.name ?? "")
+      .trim()
+      .slice(0, 80);
     const key = normalizeTitle(name);
     if (name.length < 2 || seen.has(key) || !ENTITY_TYPES.has(String(r?.type))) continue;
     seen.add(key);
     out.push({
       name,
       type: r!.type as EntityRef["type"],
-      relation: String(r?.relation ?? "").trim().slice(0, 120),
+      relation: String(r?.relation ?? "")
+        .trim()
+        .slice(0, 120),
       confidence: clamp01(r?.confidence),
     });
   }

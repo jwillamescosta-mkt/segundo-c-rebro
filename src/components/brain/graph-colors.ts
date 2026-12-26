@@ -1,9 +1,25 @@
 import { useEffect, useState } from "react";
 import { cssVar } from "./type-meta";
 
-export type GraphColors = Record<string, string> & { bg: string; link: string; sugg: string; label: string; primary: string };
+export type GraphColors = Record<string, string> & {
+  bg: string;
+  link: string;
+  sugg: string;
+  label: string;
+  primary: string;
+};
 export const NO_COLORS: GraphColors = { bg: "", link: "", sugg: "", label: "", primary: "" };
-const TYPES = ["ideia", "tarefa", "cliente", "projeto", "conteudo", "pessoa", "referencia", "diario", "aprendizado"];
+const TYPES = [
+  "ideia",
+  "tarefa",
+  "cliente",
+  "projeto",
+  "conteudo",
+  "pessoa",
+  "referencia",
+  "diario",
+  "aprendizado",
+];
 
 let probe: CanvasRenderingContext2D | null = null;
 /** Converte qualquer cor CSS (inclusive oklch) para rgb/rgba, deixando o próprio navegador fazer a conta. O 3D (three.js) não entende oklch. */
@@ -15,7 +31,9 @@ export function toRgb(color: string) {
   probe.fillStyle = color;
   probe.fillRect(0, 0, 1, 1);
   const [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data;
-  return a !== undefined && a < 255 ? `rgba(${r},${g},${b},${(a / 255).toFixed(2)})` : `rgb(${r},${g},${b})`;
+  return a !== undefined && a < 255
+    ? `rgba(${r},${g},${b},${(a / 255).toFixed(2)})`
+    : `rgb(${r},${g},${b})`;
 }
 
 /** Cores do grafo vindas do tema, atualizadas quando o tema claro/escuro muda. `rgb` = convertidas para o 3D. */

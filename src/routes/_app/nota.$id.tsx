@@ -53,7 +53,7 @@ function NoteEditor({ note }: { note: Note }) {
   const { runProcess } = useApp();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const { draft, edit } = useDraftSync(
+  const { draft, edit, recover } = useDraftSync(
     { title: note.title, content: note.content },
     async (d) => {
       // Um envio travado não pode segurar os próximos: depois de 30 s conta como falha e tenta de novo.
@@ -127,6 +127,14 @@ function NoteEditor({ note }: { note: Note }) {
         <div className="mb-4 flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
           <AlertCircle className="size-4 text-destructive" /> {note.error_message ?? "Falha ao processar."}
           <Button size="sm" variant="outline" className="ml-auto h-7" onClick={() => runProcess(note.id, "full")}>Tentar de novo</Button>
+        </div>
+      )}
+      {recover && (
+        <div role="status" className="mb-4 flex items-center gap-3 rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-sm">
+          <span>Há um texto não salvo neste aparelho, mas a nota mudou depois. Recuperar troca o texto abaixo por ele.</span>
+          <Button size="sm" variant="outline" className="ml-auto h-11 shrink-0" onClick={recover}>
+            Recuperar
+          </Button>
         </div>
       )}
       {points.length > 0 && (

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 import { readBackup, removeBackup, writeBackup, type DraftBackup } from "@/lib/draft-backup";
 
 export interface Draft {
@@ -122,6 +121,8 @@ export function useDraftSync(
   const optionsRef = useRef(options);
   optionsRef.current = options;
   const [queue] = useState(() => getQueue(key, server));
+  // Cópia do aparelho que não entrou sozinha porque a nota mudou depois em outro lugar.
+  const [unsaved, setUnsaved] = useState<Draft | null>(null);
   const debounce = useRef<ReturnType<typeof setTimeout>>(undefined);
   const retry = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -142,10 +143,8 @@ export function useDraftSync(
 
   // Ciclo de vida: recupera a cópia ao abrir e salva na hora ao sair.
   useEffect(() => {
-    let conflict: string | number | undefined;
     const listener: Listener = (ok, sent) => {
       if (ok) {
-        if (conflict !== undefined) toast.dismiss(conflict);
         clearTimeout(retry.current);
         if (!queue.next && same(latest.current, sent)) dirty.current = false;
       } else if (dirty.current) {
@@ -169,12 +168,7 @@ export function useDraftSync(
         saveNow();
       } else {
         queue.base = plain(server);
-        conflict = toast("Há um texto não salvo neste aparelho, mas a nota mudou depois.", {
-          duration: Infinity,
-          position: "top-center", // embaixo cobriria o menu do celular
-          closeButton: true,
-          action: { label: "Recuperar", onClick: () => replace(text) },
-        });
+        setUnsaved(text);
       }
     }
 
@@ -194,7 +188,6 @@ export function useDraftSync(
       window.removeEventListener("online", saveNow);
       document.removeEventListener("visibilitychange", onVisibility);
       queue.listeners.delete(listener);
-      if (conflict !== undefined) toast.dismiss(conflict);
       flush();
       clearTimeout(debounce.current);
       clearTimeout(retry.current);
@@ -216,5 +209,12 @@ export function useDraftSync(
   }, [draft, delay]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const edit = (patch: Partial<Draft>) => replace({ ...latest.current, ...patch });
-  return { draft, edit };
+  /** Põe no editor o texto que ficou só neste aparelho (nulo quando não há). */
+  const recover = unsaved
+    ? () => {
+        replace(unsaved);
+        setUnsaved(null);
+      }
+    : null;
+  return { draft, edit, recover };
 }

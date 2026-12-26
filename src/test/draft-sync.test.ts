@@ -1,16 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { StrictMode } from "react";
-import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDraftSync, type Draft } from "@/hooks/use-draft-sync";
 import { clearBackupsOnSignOut, readBackup, writeBackup } from "@/lib/draft-backup";
-
-vi.mock("sonner", () => ({
-  toast: Object.assign(
-    vi.fn(() => "aviso"),
-    { dismiss: vi.fn(), error: vi.fn() },
-  ),
-}));
 
 /** Salvamento que só termina quando o teste manda (simula a rede lenta). */
 function slowSave() {
@@ -112,7 +104,6 @@ const falha = () =>
 describe("rascunho da nota: sair, falhar e recuperar", () => {
   beforeEach(() => {
     localStorage.clear();
-    vi.mocked(toast).mockClear();
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -245,15 +236,16 @@ describe("rascunho da nota: sair, falhar e recuperar", () => {
     expect(h.result.current.draft.content).toBe("do servidor");
     expect(save).not.toHaveBeenCalled();
     expect(readBackup("conflito")?.content).toBe("meu");
-    const opcoes = vi.mocked(toast).mock.calls[0]![1] as unknown as {
-      action: { label: string; onClick: () => void };
-    };
-    expect(opcoes.action.label).toBe("Recuperar");
-    act(() => opcoes.action.onClick());
+    // Continuar escrevendo na versão nova não faz a opção de recuperar sumir.
+    act(() => h.result.current.edit({ content: "do servidor!" }));
+    await passa(900);
+    await act(async () => calls[0]!.resolve());
+    act(() => h.result.current.recover!());
+    expect(h.result.current.recover).toBeNull();
     expect(h.result.current.draft.content).toBe("meu");
     await passa(900);
-    expect(calls[0]!.draft.content).toBe("meu");
-    await act(async () => calls[0]!.resolve());
+    expect(calls[1]!.draft.content).toBe("meu");
+    await act(async () => calls[1]!.resolve());
     expect(readBackup("conflito")).toBeNull();
     h.unmount();
   });

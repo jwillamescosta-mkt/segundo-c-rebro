@@ -13,20 +13,40 @@ export function AgendaList({ items }: { items: AgendaItem[] }) {
   return (
     <StaggerList className="divide-y rounded-lg border bg-panel">
       {items.map((i) => (
-        <StaggerItem key={i.kind + i.id} className={`flex items-center gap-3 px-3 py-2 text-sm ${i.suggested ? "opacity-60" : ""}`}>
+        <StaggerItem
+          key={i.kind + i.id}
+          className={`flex items-center gap-3 px-3 py-2 text-sm ${i.suggested ? "opacity-60" : ""}`}
+        >
           {i.kind === "tarefa" ? (
-            <Checkbox aria-label="Concluir tarefa" checked={!!i.done}onCheckedChange={async (v) => { await setTaskDone(i.id, !!v); qc.invalidateQueries({ queryKey: ["tasks"] }); }} />
+            <Checkbox
+              aria-label="Concluir tarefa"
+              checked={!!i.done}
+              onCheckedChange={async (v) => {
+                await setTaskDone(i.id, !!v);
+                qc.invalidateQueries({ queryKey: ["tasks"] });
+              }}
+            />
           ) : (
             <CalendarDays className="size-4 text-primary" aria-label="Compromisso" />
           )}
-          <span className="w-12 shrink-0 font-mono text-xs text-muted-foreground">{i.time ?? (i.kind === "evento" ? "dia" : "")}</span>
+          <span className="w-12 shrink-0 font-mono text-xs text-muted-foreground">
+            {i.time ?? (i.kind === "evento" ? "dia" : "")}
+          </span>
           <span className={`flex-1 ${i.done ? "text-muted-foreground line-through" : ""}`}>
             {i.title}
             {i.suggested && <span className="ml-2 text-xs text-muted-foreground">(sugestão)</span>}
           </span>
-          {i.kind === "tarefa" && <ListTodo className="size-3 text-muted-foreground" aria-label="Tarefa" />}
+          {i.kind === "tarefa" && (
+            <ListTodo className="size-3 text-muted-foreground" aria-label="Tarefa" />
+          )}
           {i.note_id && byId.get(i.note_id) && (
-            <Link to="/nota/$id" params={{ id: i.note_id }} className="max-w-40 truncate text-xs text-primary">{byId.get(i.note_id)!.title}</Link>
+            <Link
+              to="/nota/$id"
+              params={{ id: i.note_id }}
+              className="max-w-40 truncate text-xs text-primary"
+            >
+              {byId.get(i.note_id)!.title}
+            </Link>
           )}
         </StaggerItem>
       ))}

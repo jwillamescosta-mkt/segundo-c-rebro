@@ -16,7 +16,10 @@ export function krProgress(kr: { current: number; target: number }) {
 }
 
 /** Progresso da meta: média dos resultados-chave; sem eles, as tarefas ligadas concluídas. */
-export function goalProgress(krs: { current: number; target: number }[], tasks: { done: boolean }[] = []) {
+export function goalProgress(
+  krs: { current: number; target: number }[],
+  tasks: { done: boolean }[] = [],
+) {
   if (krs.length) return krs.reduce((s, k) => s + krProgress(k), 0) / krs.length;
   if (tasks.length) return tasks.filter((t) => t.done).length / tasks.length;
   return 0;
@@ -26,7 +29,12 @@ export function goalProgress(krs: { current: number; target: number }[], tasks: 
  * Ritmo: compara o progresso com o tempo já passado até a data-alvo.
  * "adiantada" / "no ritmo" / "atrasada"; null sem data-alvo.
  */
-export function goalPace(progress: number, createdAt: string, targetDate: string | null, today: string) {
+export function goalPace(
+  progress: number,
+  createdAt: string,
+  targetDate: string | null,
+  today: string,
+) {
   if (!targetDate) return null;
   // createdAt é um timestamp: vale o dia em Brasília. Uma data pura (YYYY-MM-DD) fica como está.
   const start = +new Date(createdAt.length > 10 ? localDate(createdAt) : createdAt);

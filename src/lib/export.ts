@@ -1,5 +1,12 @@
 import JSZip from "jszip";
-import { fetchAllCards, fetchAllNotesFull, type CalendarEvent, type Link, type Note, type Task } from "./brain";
+import {
+  fetchAllCards,
+  fetchAllNotesFull,
+  type CalendarEvent,
+  type Link,
+  type Note,
+  type Task,
+} from "./brain";
 import { cardsToMarkdown } from "./study-utils";
 import { noteToMarkdown, sanitizeFilename } from "./markdown-utils";
 import { agendaToMarkdown, localDate } from "./tasks-utils";
@@ -21,7 +28,9 @@ export async function exportVault(links: Link[], tasks: Task[] = [], events: Cal
   }
   for (const n of notes) {
     const linked = links
-      .filter((l) => l.status === "aceita" && (l.source_note_id === n.id || l.target_note_id === n.id))
+      .filter(
+        (l) => l.status === "aceita" && (l.source_note_id === n.id || l.target_note_id === n.id),
+      )
       .map((l) => byId.get(l.source_note_id === n.id ? l.target_note_id : l.source_note_id))
       .filter((x): x is Note => !!x)
       .map((x) => fileName.get(x.id)!);
@@ -30,12 +39,19 @@ export async function exportVault(links: Link[], tasks: Task[] = [], events: Cal
   // Formato "cérebro em pasta": mapa na raiz (lido por Claude, GPT e Codex) e um índice em cada pasta.
   const groups = new Map<string, Note[]>();
   for (const n of notes) groups.set(folderOf(n), [...(groups.get(folderOf(n)) ?? []), n]);
-  for (const [name, list] of groups) folder.file(`${name}/_indice.md`, folderIndex(name, list, (id) => fileName.get(id)!));
+  for (const [name, list] of groups)
+    folder.file(
+      `${name}/_indice.md`,
+      folderIndex(name, list, (id) => fileName.get(id)!),
+    );
   folder.file("AGENTS.md", buildBrainMap(notes, links, { folders: true }));
   folder.file("CLAUDE.md", "@AGENTS.md\n\nLeia o AGENTS.md: é o mapa deste segundo cérebro.\n");
   const cards = await fetchAllCards();
   if (cards.length) {
-    folder.file("_Flashcards.md", cardsToMarkdown(cards, (id) => (id && fileName.get(id)) || null));
+    folder.file(
+      "_Flashcards.md",
+      cardsToMarkdown(cards, (id) => (id && fileName.get(id)) || null),
+    );
   }
   if (tasks.length || events.length) {
     const titleOf = (id: string | null) => (id && fileName.get(id)) || null;

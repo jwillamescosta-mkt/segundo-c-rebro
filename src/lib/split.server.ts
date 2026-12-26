@@ -18,7 +18,11 @@ type EntityNote = { id: string; title: string; type: string; summary: string | n
 async function entityNotes(db: DB): Promise<EntityNote[]> {
   const out: EntityNote[] = [];
   for (let from = 0; from < 3000; from += 1000) {
-    const { data } = await db.from("notes").select("id,title,type,summary").in("type", ["pessoa", "cliente", "projeto"]).range(from, from + 999);
+    const { data } = await db
+      .from("notes")
+      .select("id,title,type,summary")
+      .in("type", ["pessoa", "cliente", "projeto"])
+      .range(from, from + 999);
     out.push(...(data ?? []));
     if (!data || data.length < 1000) break;
   }
@@ -31,23 +35,40 @@ export async function gatherContext(db: DB, noteId: string | null, text: string)
     coreContext(db),
     entityNotes(db),
     // Notas em que o próprio usuário explica à IA como organizar (ex.: "Diretrizes de Vinculação: ...").
-    (noteId ? db.from("notes").select("title,content").ilike("title", "diretriz%").neq("id", noteId) : db.from("notes").select("title,content").ilike("title", "diretriz%")).limit(5),
+    (noteId
+      ? db.from("notes").select("title,content").ilike("title", "diretriz%").neq("id", noteId)
+      : db.from("notes").select("title,content").ilike("title", "diretriz%")
+    ).limit(5),
   ]);
   const terms = askTerms(text.slice(0, 3000));
-  const { data: hits } = terms.length ? await db.rpc("search_notes", { q: terms.join(" or ") }) : { data: [] };
-  const relatedIds = (hits ?? []).map((h) => h.id).filter((id) => id !== noteId).slice(0, 12);
-  const { data: related } = relatedIds.length ? await db.from("notes").select("title,summary").in("id", relatedIds) : { data: [] };
+  const { data: hits } = terms.length
+    ? await db.rpc("search_notes", { q: terms.join(" or ") })
+    : { data: [] };
+  const relatedIds = (hits ?? [])
+    .map((h) => h.id)
+    .filter((id) => id !== noteId)
+    .slice(0, 12);
+  const { data: related } = relatedIds.length
+    ? await db.from("notes").select("title,summary").in("id", relatedIds)
+    : { data: [] };
 
   const known = new Set(entities.map((e) => normalizeTitle(e.title)));
   const prompt = [
-    core ? `CONTEXTO ESSENCIAL DO USUÁRIO (perfil e notas-núcleo: quem ele é, família, trabalho, estratégia e rotina):\n${core}` : "",
+    core
+      ? `CONTEXTO ESSENCIAL DO USUÁRIO (perfil e notas-núcleo: quem ele é, família, trabalho, estratégia e rotina):\n${core}`
+      : "",
     rules?.length
       ? `DIRETRIZES QUE O USUÁRIO ESCREVEU PARA ORGANIZAR AS NOTAS (siga-as):\n${rules.map((r) => `## ${r.title}\n${(r.content ?? "").slice(0, 1500)}`).join("\n\n")}`
       : "",
     entities.length
-      ? `PESSOAS, CLIENTES E PROJETOS JÁ CADASTRADOS (use o título EXATO ao citar):\n${entities.slice(0, 200).map((e) => `- ${e.title} (${e.type})${e.summary ? `: ${e.summary.slice(0, 100)}` : ""}`).join("\n")}`
+      ? `PESSOAS, CLIENTES E PROJETOS JÁ CADASTRADOS (use o título EXATO ao citar):\n${entities
+          .slice(0, 200)
+          .map((e) => `- ${e.title} (${e.type})${e.summary ? `: ${e.summary.slice(0, 100)}` : ""}`)
+          .join("\n")}`
       : "",
-    related?.length ? `NOTAS PARECIDAS QUE JÁ EXISTEM:\n${related.map((r) => `- ${r.title}: ${(r.summary ?? "").slice(0, 120)}`).join("\n")}` : "",
+    related?.length
+      ? `NOTAS PARECIDAS QUE JÁ EXISTEM:\n${related.map((r) => `- ${r.title}: ${(r.summary ?? "").slice(0, 120)}`).join("\n")}`
+      : "",
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -55,10 +76,25 @@ export async function gatherContext(db: DB, noteId: string | null, text: string)
 }
 
 /** Uma ligação da IA (idempotente: não duplica nem troca ligações já existentes). */
-async function linkIa(db: DB, userId: string, source: string, target: string, reason: string, confidence: number) {
+async function linkIa(
+  db: DB,
+  userId: string,
+  source: string,
+  target: string,
+  reason: string,
+  confidence: number,
+) {
   if (source === target) return;
   await db.from("links").upsert(
-    { user_id: userId, source_note_id: source, target_note_id: target, kind: "ia", reason: reason.slice(0, 300), confidence, status: confidence >= AUTO_ENTITY_CONFIDENCE ? "aceita" : "sugerida" },
+    {
+      user_id: userId,
+      source_note_id: source,
+      target_note_id: target,
+      kind: "ia",
+      reason: reason.slice(0, 300),
+      confidence,
+      status: confidence >= AUTO_ENTITY_CONFIDENCE ? "aceita" : "sugerida",
+    },
     { onConflict: "source_note_id,target_note_id", ignoreDuplicates: true },
   );
 }
@@ -113,14 +149,26 @@ export async function applySplit(db: DB, input: SplitInput) {
         known.add(key);
       }
     }
-    if (target && target.id !== noteId) await linkIa(db, userId, noteId, target.id, ref.relation || "Citado nesta captura", ref.confidence);
+    if (target && target.id !== noteId)
+      await linkIa(
+        db,
+        userId,
+        noteId,
+        target.id,
+        ref.relation || "Citado nesta captura",
+        ref.confidence,
+      );
   }
 
   // 2) Vários assuntos → várias notas
   if (input.sourceType === "diario") return { created: 0 };
   const topics = cleanTopics(input.topics);
   if (!topics.length) return { created: 0 };
-  const { data: existing } = await db.from("notes").select("id").eq(`entities->>${SPLIT_KEY}`, noteId).limit(1);
+  const { data: existing } = await db
+    .from("notes")
+    .select("id")
+    .eq(`entities->>${SPLIT_KEY}`, noteId)
+    .limit(1);
   if (existing?.length) return { created: 0 };
 
   known.add(normalizeTitle(sourceTitle));

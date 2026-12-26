@@ -1,7 +1,22 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { needsProcessing } from "@/lib/capture-utils";
 import { smartPassFn } from "@/lib/smart.functions";
-import { DEFAULT_THRESHOLD, isSmartPending, readThreshold, shouldAutoRun, writeThreshold } from "@/lib/smart-utils";
+import {
+  DEFAULT_THRESHOLD,
+  isSmartPending,
+  readThreshold,
+  shouldAutoRun,
+  writeThreshold,
+} from "@/lib/smart-utils";
 import { saveCapture } from "@/lib/capture-client";
 import { enqueue, flushQueue, queuedFile, recClear, recRecover } from "@/lib/offline-queue";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,7 +24,16 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { eventsQuery, invalidateBrain, linksQuery, notesQuery, tasksQuery, type Link, type Note, type NoteMeta } from "@/lib/brain";
+import {
+  eventsQuery,
+  invalidateBrain,
+  linksQuery,
+  notesQuery,
+  tasksQuery,
+  type Link,
+  type Note,
+  type NoteMeta,
+} from "@/lib/brain";
 import { ensureProfileNote, ensureRulesNote } from "@/lib/rules-note";
 import { processNote } from "@/lib/process.functions";
 
@@ -122,10 +146,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const timers = new Map<string, ReturnType<typeof setTimeout>>();
     const soon = (key: string) => {
       clearTimeout(timers.get(key));
-      timers.set(key, setTimeout(() => {
-        timers.delete(key);
-        qc.invalidateQueries({ queryKey: [key] });
-      }, 400));
+      timers.set(
+        key,
+        setTimeout(() => {
+          timers.delete(key);
+          qc.invalidateQueries({ queryKey: [key] });
+        }, 400),
+      );
     };
     const ch = supabase
       .channel(`brain-${Math.random().toString(36).slice(2)}`)
@@ -133,13 +160,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (p.eventType === "UPDATE") {
           const row = p.new as Note & { search_vector?: unknown; user_id?: string };
           const { content, search_vector: _sv, user_id: _u, ...meta } = row;
-          qc.setQueryData<NoteMeta[]>(["notes"], (old) => old?.map((n) => (n.id === row.id ? { ...n, ...meta } : n)));
-          qc.setQueryData<Note | null>(["note", row.id], (old) => (old ? { ...old, ...meta, content: content ?? old.content } : old));
+          qc.setQueryData<NoteMeta[]>(["notes"], (old) =>
+            old?.map((n) => (n.id === row.id ? { ...n, ...meta } : n)),
+          );
+          qc.setQueryData<Note | null>(["note", row.id], (old) =>
+            old ? { ...old, ...meta, content: content ?? old.content } : old,
+          );
         } else soon("notes");
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "links" }, () => soon("links"))
       .on("postgres_changes", { event: "*", schema: "public", table: "tasks" }, () => soon("tasks"))
-      .on("postgres_changes", { event: "*", schema: "public", table: "events" }, () => soon("events"))
+      .on("postgres_changes", { event: "*", schema: "public", table: "events" }, () =>
+        soon("events"),
+      )
       .subscribe();
     return () => {
       timers.forEach(clearTimeout);
@@ -152,7 +185,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     supabase.auth.getUser().then(({ data }) => {
       if (!data.user) return;
       const uid = data.user.id;
-      Promise.all([ensureRulesNote(supabase, uid), ensureProfileNote(supabase, uid)]).then((made) => made.some(Boolean) && invalidateBrain(qc));
+      Promise.all([ensureRulesNote(supabase, uid), ensureProfileNote(supabase, uid)]).then(
+        (made) => made.some(Boolean) && invalidateBrain(qc),
+      );
     });
   }, [qc]);
 
@@ -181,10 +216,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const r = await flushQueue(async (item) => {
       const n = await saveCapture(item.text, queuedFile(item), item.id);
       started.current.add(n.id);
-      qc.setQueryData<NoteMeta[]>(["notes"], (old) => [n, ...(old ?? []).filter((x) => x.id !== n.id)]);
+      qc.setQueryData<NoteMeta[]>(["notes"], (old) => [
+        n,
+        ...(old ?? []).filter((x) => x.id !== n.id),
+      ]);
       if (n.status === "processando") void runProcessRef.current(n.id, "full");
     });
-    if (r.sent) toast.success(r.sent === 1 ? "Captura salva no seu cérebro. A IA está organizando." : `${r.sent} capturas salvas no seu cérebro.`);
+    if (r.sent)
+      toast.success(
+        r.sent === 1
+          ? "Captura salva no seu cérebro. A IA está organizando."
+          : `${r.sent} capturas salvas no seu cérebro.`,
+      );
     return r;
   }, [qc]);
   useEffect(() => {
@@ -200,7 +243,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .finally(() => void flushOutbox());
     const onVisible = () => document.visibilityState === "visible" && void flushOutbox();
     const kick = () => void flushOutbox();
-    const offline = () => toast.info("Sem internet. O que você capturar fica guardado neste aparelho.", { id: "sem-internet" });
+    const offline = () =>
+      toast.info("Sem internet. O que você capturar fica guardado neste aparelho.", {
+        id: "sem-internet",
+      });
     window.addEventListener("online", kick);
     window.addEventListener("offline", offline);
     document.addEventListener("visibilitychange", onVisible);
@@ -228,7 +274,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const runProcess = useCallback(
     async (noteId: string, mode: "full" | "reanalyze" = "full") => {
       qc.setQueryData<NoteMeta[]>(["notes"], (old) =>
-        old?.map((n) => (n.id === noteId ? { ...n, status: "processando", progress: "Na fila…" } : n)),
+        old?.map((n) =>
+          n.id === noteId ? { ...n, status: "processando", progress: "Na fila…" } : n,
+        ),
       );
       try {
         const r = await process({ data: { noteId, mode } });
@@ -277,7 +325,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
           toast.error(r.error);
         } else if (r.processed) {
           blockedAt.current = null;
-          toast.success(`Conexão inteligente: ${r.processed} nota${r.processed > 1 ? "s" : ""}, ${r.links} ligaç${r.links === 1 ? "ão" : "ões"}${r.points ? ` e ${r.points} ponto${r.points > 1 ? "s" : ""} novo${r.points > 1 ? "s" : ""}` : ""}.`);
+          toast.success(
+            `Conexão inteligente: ${r.processed} nota${r.processed > 1 ? "s" : ""}, ${r.links} ligaç${r.links === 1 ? "ão" : "ões"}${r.points ? ` e ${r.points} ponto${r.points > 1 ? "s" : ""} novo${r.points > 1 ? "s" : ""}` : ""}.`,
+          );
         }
       } catch (e) {
         blockedAt.current = pendingRef.current;
@@ -302,7 +352,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [pendingSmart, threshold, busyNow, runSmart]);
 
   return (
-    <AppCtx.Provider value={{ tabs, closeTab, captureOpen, setCaptureOpen, paletteOpen, setPaletteOpen, runProcess, pendingSmart, smartBusy, runSmart, threshold, setThreshold, flushOutbox }}>
+    <AppCtx.Provider
+      value={{
+        tabs,
+        closeTab,
+        captureOpen,
+        setCaptureOpen,
+        paletteOpen,
+        setPaletteOpen,
+        runProcess,
+        pendingSmart,
+        smartBusy,
+        runSmart,
+        threshold,
+        setThreshold,
+        flushOutbox,
+      }}
+    >
       {children}
     </AppCtx.Provider>
   );

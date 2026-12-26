@@ -21,9 +21,17 @@ export function SmartPassCard() {
       </span>
       <div className="min-w-0 flex-1">
         <p className="font-medium">
-          {smartBusy ? "Conectando suas notas…" : pendingSmart > 0 ? `${pendingSmart} nota${pendingSmart > 1 ? "s" : ""} aguardando conexão inteligente` : "Conexões em dia"}
+          {smartBusy
+            ? "Conectando suas notas…"
+            : pendingSmart > 0
+              ? `${pendingSmart} nota${pendingSmart > 1 ? "s" : ""} aguardando conexão inteligente`
+              : "Conexões em dia"}
         </p>
-        <p className="text-xs text-muted-foreground">{pendingSmart > 0 || smartBusy ? hint : "Separa assuntos, reconhece pessoas e liga as notas em lote."}</p>
+        <p className="text-xs text-muted-foreground">
+          {pendingSmart > 0 || smartBusy
+            ? hint
+            : "Separa assuntos, reconhece pessoas e liga as notas em lote."}
+        </p>
       </div>
       <select
         value={threshold}
@@ -32,7 +40,9 @@ export function SmartPassCard() {
         className="h-8 rounded border bg-background px-1 text-xs"
       >
         {THRESHOLDS.map((t) => (
-          <option key={t.value} value={t.value}>{t.label}</option>
+          <option key={t.value} value={t.value}>
+            {t.label}
+          </option>
         ))}
       </select>
       <motion.div whileTap={{ scale: 0.96 }}>

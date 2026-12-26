@@ -4,12 +4,23 @@ import type { GLink, GNode } from "@/components/brain/GraphCanvas";
 export function buildGraph(
   notes: Pick<Note, "id" | "title" | "type" | "tags">[],
   links: Link[],
-  opts: { showSuggested?: boolean; showOrphans?: boolean; types?: Set<string> | null; tag?: string | null; only?: Set<string> | null } = {},
+  opts: {
+    showSuggested?: boolean;
+    showOrphans?: boolean;
+    types?: Set<string> | null;
+    tag?: string | null;
+    only?: Set<string> | null;
+  } = {},
 ) {
   const { showSuggested = true, showOrphans = true, types = null, tag = null, only = null } = opts;
   const allowed = new Set(
     notes
-      .filter((n) => (!types || types.has(n.type)) && (!tag || n.tags.includes(tag)) && (!only || only.has(n.id)))
+      .filter(
+        (n) =>
+          (!types || types.has(n.type)) &&
+          (!tag || n.tags.includes(tag)) &&
+          (!only || only.has(n.id)),
+      )
       .map((n) => n.id),
   );
   const gl: GLink[] = [];
@@ -22,7 +33,11 @@ export function buildGraph(
     const key = [l.source_note_id, l.target_note_id].sort().join("|");
     if (seen.has(key)) continue;
     seen.add(key);
-    gl.push({ source: l.source_note_id, target: l.target_note_id, suggested: l.status === "sugerida" });
+    gl.push({
+      source: l.source_note_id,
+      target: l.target_note_id,
+      suggested: l.status === "sugerida",
+    });
     if (l.status === "aceita") {
       degree.set(l.source_note_id, (degree.get(l.source_note_id) ?? 0) + 1);
       degree.set(l.target_note_id, (degree.get(l.target_note_id) ?? 0) + 1);

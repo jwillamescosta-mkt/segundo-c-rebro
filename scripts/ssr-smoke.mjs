@@ -10,7 +10,11 @@ const { default: app } = await import(pathToFileURL(resolve(".output/server/inde
 const ctx = { waitUntil() {}, passThroughOnException() {} };
 const checks = [
   ["/entrar", {}, 200],
-  ["/api/capturar", { method: "POST", headers: { "content-type": "application/json" }, body: '{"texto":"x"}' }, 401],
+  [
+    "/api/capturar",
+    { method: "POST", headers: { "content-type": "application/json" }, body: '{"texto":"x"}' },
+    401,
+  ],
   ["/api/agenda/token-invalido.ics", {}, 404],
 ];
 let failed = false;

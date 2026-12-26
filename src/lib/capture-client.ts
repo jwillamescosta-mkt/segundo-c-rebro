@@ -6,7 +6,11 @@ const DOC_EXT = ["pdf", "docx", "txt", "md", "markdown"];
 
 export function kindOf(file: File): Kind | null {
   const e = (file.name.split(".").pop() ?? "").toLowerCase();
-  if (file.type.startsWith("audio/") || ["mp3", "wav", "m4a", "ogg", "webm", "aac", "flac"].includes(e)) return "audio";
+  if (
+    file.type.startsWith("audio/") ||
+    ["mp3", "wav", "m4a", "ogg", "webm", "aac", "flac"].includes(e)
+  )
+    return "audio";
   if (file.type.startsWith("image/")) return "imagem";
   if (DOC_EXT.includes(e)) return "arquivo";
   return null;
@@ -23,7 +27,10 @@ export function fileExt(file: File, kind: Kind) {
 /** Rede lenta não pode travar o envio para sempre: depois do limite, falha e a caixa de saída tenta de novo. */
 export function withTimeout<T>(p: PromiseLike<T>, ms: number, what: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error(`Tempo esgotado ao ${what} (rede lenta). Vou tentar de novo.`)), ms);
+    const t = setTimeout(
+      () => reject(new Error(`Tempo esgotado ao ${what} (rede lenta). Vou tentar de novo.`)),
+      ms,
+    );
     Promise.resolve(p).then(
       (v) => (clearTimeout(t), resolve(v)),
       (e) => (clearTimeout(t), reject(e)),
@@ -36,7 +43,11 @@ export function withTimeout<T>(p: PromiseLike<T>, ms: number, what: string): Pro
  * `id` vem da caixa de saída e é o id da nota: repetir o envio (resposta perdida, app fechado no meio)
  * regrava o mesmo arquivo e encontra a mesma nota, sem duplicar.
  */
-export async function saveCapture(text: string, file: File | null, id: string = crypto.randomUUID()): Promise<Note> {
+export async function saveCapture(
+  text: string,
+  file: File | null,
+  id: string = crypto.randomUUID(),
+): Promise<Note> {
   const t = text.trim();
   const url = t.match(/https?:\/\/[^\s<>"]+/)?.[0] ?? null;
   const uid = await currentUserId();
@@ -47,7 +58,9 @@ export async function saveCapture(text: string, file: File | null, id: string = 
     source_kind = k;
     attachment_path = `${uid}/${id}.${fileExt(file, k)}`;
     const { error } = await withTimeout(
-      supabase.storage.from("anexos").upload(attachment_path, file, { contentType: file.type || undefined, upsert: true }),
+      supabase.storage
+        .from("anexos")
+        .upload(attachment_path, file, { contentType: file.type || undefined, upsert: true }),
       120_000,
       "enviar o arquivo",
     );

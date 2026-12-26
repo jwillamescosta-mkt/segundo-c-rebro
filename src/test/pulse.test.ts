@@ -5,7 +5,10 @@ const at = (date: string, type = "ideia") => ({ created_at: `${date}T15:00:00-03
 
 describe("pulso do cérebro", () => {
   it("conta dias seguidos até hoje", () => {
-    const p = brainPulse([at("2026-11-09"), at("2026-11-09"), at("2026-11-08"), at("2026-11-07"), at("2026-11-05")], "2026-11-09");
+    const p = brainPulse(
+      [at("2026-11-09"), at("2026-11-09"), at("2026-11-08"), at("2026-11-07"), at("2026-11-05")],
+      "2026-11-09",
+    );
     expect(p.streak).toBe(3);
     expect(p.today).toBe(2);
     expect(p.days).toHaveLength(14);
@@ -18,9 +21,16 @@ describe("pulso do cérebro", () => {
   });
   it("diário não conta como captura; nota às 23h conta no dia local, não no dia UTC", () => {
     expect(brainPulse([at("2026-11-09", "diario")], "2026-11-09").today).toBe(0);
-    expect(brainPulse([{ created_at: "2026-11-10T01:30:00Z", type: "ideia" }], "2026-11-09").today).toBe(1);
+    expect(
+      brainPulse([{ created_at: "2026-11-10T01:30:00Z", type: "ideia" }], "2026-11-09").today,
+    ).toBe(1);
   });
   it("saudação pela hora", () => {
-    expect([greeting(3), greeting(8), greeting(14), greeting(21)]).toEqual(["Boa madrugada", "Bom dia", "Boa tarde", "Boa noite"]);
+    expect([greeting(3), greeting(8), greeting(14), greeting(21)]).toEqual([
+      "Boa madrugada",
+      "Bom dia",
+      "Boa tarde",
+      "Boa noite",
+    ]);
   });
 });

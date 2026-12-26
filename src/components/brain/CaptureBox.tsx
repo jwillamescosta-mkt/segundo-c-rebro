@@ -1,6 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { FileUp, Link2, Loader2, Mic, Paperclip, Send, Square, X, Image as ImageIcon, FileText, AudioLines } from "lucide-react";
+import {
+  FileUp,
+  Link2,
+  Loader2,
+  Mic,
+  Paperclip,
+  Send,
+  Square,
+  X,
+  Image as ImageIcon,
+  FileText,
+  AudioLines,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -16,7 +28,15 @@ function fmtSize(b: number) {
   return b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(b / 1024)} KB`;
 }
 
-export function CaptureBox({ variant = "inline", onDone, autoFocus }: { variant?: "inline" | "mobile" | "dialog"; onDone?: () => void; autoFocus?: boolean }) {
+export function CaptureBox({
+  variant = "inline",
+  onDone,
+  autoFocus,
+}: {
+  variant?: "inline" | "mobile" | "dialog";
+  onDone?: () => void;
+  autoFocus?: boolean;
+}) {
   const { runProcess, flushOutbox } = useApp();
   const qc = useQueryClient();
   const [text, setText] = useState("");
@@ -65,16 +85,24 @@ export function CaptureBox({ variant = "inline", onDone, autoFocus }: { variant?
 
   function pick(f: File) {
     const k = kindOf(f);
-    if (!k) return void toast.error("Formato não suportado. Use áudio, imagem, PDF, DOCX, TXT ou MD.");
+    if (!k)
+      return void toast.error("Formato não suportado. Use áudio, imagem, PDF, DOCX, TXT ou MD.");
     const limit = LIMITS[k];
-    if (f.size > limit) return void toast.error(`Arquivo muito grande (${fmtSize(f.size)}). Limite para ${k === "audio" ? "áudio" : k === "imagem" ? "imagens" : "arquivos"}: ${fmtSize(limit)}.`);
+    if (f.size > limit)
+      return void toast.error(
+        `Arquivo muito grande (${fmtSize(f.size)}). Limite para ${k === "audio" ? "áudio" : k === "imagem" ? "imagens" : "arquivos"}: ${fmtSize(limit)}.`,
+      );
     setFile(f);
   }
 
   async function startRec() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "";
+      const mime = MediaRecorder.isTypeSupported("audio/webm")
+        ? "audio/webm"
+        : MediaRecorder.isTypeSupported("audio/mp4")
+          ? "audio/mp4"
+          : "";
       const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       chunks.current = [];
       await recClear();
@@ -88,7 +116,10 @@ export function CaptureBox({ variant = "inline", onDone, autoFocus }: { variant?
         stream.getTracks().forEach((t) => t.stop());
         const raw = new Blob(chunks.current);
         // Mínimo de ~1 KB: abaixo disso o microfone foi mudo/cortado pelo sistema.
-        if (raw.size < 1024) return void toast.error("A gravação ficou vazia ou sem som. Verifique o microfone e tente de novo.");
+        if (raw.size < 1024)
+          return void toast.error(
+            "A gravação ficou vazia ou sem som. Verifique o microfone e tente de novo.",
+          );
         // Os bytes mandam mais que o MIME informado: no iPhone ele vem vazio e o conteúdo é MP4/AAC.
         const sniffed = sniffAudio(new Uint8Array(await raw.slice(0, 16).arrayBuffer()));
         const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -96,7 +127,9 @@ export function CaptureBox({ variant = "inline", onDone, autoFocus }: { variant?
         const ext = sniffed?.ext ?? (type.includes("mp4") ? "m4a" : "webm");
         const blob = new Blob(chunks.current, { type });
         // Gravou, guardou: a gravação vai direto para a caixa de saída (sem depender de mais um toque).
-        void submit(new File([blob], `gravacao-${Date.now()}.${ext}`, { type })).then(() => recClear());
+        void submit(new File([blob], `gravacao-${Date.now()}.${ext}`, { type })).then(() =>
+          recClear(),
+        );
       };
       rec.start(1000);
       recRef.current = rec;
@@ -128,7 +161,10 @@ export function CaptureBox({ variant = "inline", onDone, autoFocus }: { variant?
       // Sem armazenamento no aparelho (ex.: aba anônima): envia direto e, se falhar, mantém tudo na caixa.
       try {
         const note = await saveCapture(t, f);
-        qc.setQueryData<Note[]>(["notes"], (old) => [note, ...(old ?? []).filter((n) => n.id !== note.id)]);
+        qc.setQueryData<Note[]>(["notes"], (old) => [
+          note,
+          ...(old ?? []).filter((n) => n.id !== note.id),
+        ]);
         setText("");
         setFile(null);
         toast.success("Capturado! A IA está organizando.");
@@ -136,7 +172,9 @@ export function CaptureBox({ variant = "inline", onDone, autoFocus }: { variant?
         void runProcess(note.id, "full");
       } catch (e) {
         if (recorded) setFile(recorded); // não perde a gravação: fica na caixa para tentar de novo
-        toast.error(e instanceof Error ? e.message : "Não foi possível capturar. Seu conteúdo continua aqui.");
+        toast.error(
+          e instanceof Error ? e.message : "Não foi possível capturar. Seu conteúdo continua aqui.",
+        );
       } finally {
         setBusy(false);
       }
@@ -146,11 +184,21 @@ export function CaptureBox({ variant = "inline", onDone, autoFocus }: { variant?
     setFile(null);
     setBusy(false);
     onDone?.();
-    toast.success(navigator.onLine === false ? "Guardado no aparelho. Envio assim que a internet voltar." : "Guardado. Enviando para o seu cérebro…");
+    toast.success(
+      navigator.onLine === false
+        ? "Guardado no aparelho. Envio assim que a internet voltar."
+        : "Guardado. Enviando para o seu cérebro…",
+    );
     void flushOutbox();
   }
 
-  const FileIcon = file ? (kindOf(file) === "audio" ? AudioLines : kindOf(file) === "imagem" ? ImageIcon : FileText) : Paperclip;
+  const FileIcon = file
+    ? kindOf(file) === "audio"
+      ? AudioLines
+      : kindOf(file) === "imagem"
+        ? ImageIcon
+        : FileText
+    : Paperclip;
   const isMobile = variant === "mobile";
 
   return (
@@ -179,14 +227,22 @@ export function CaptureBox({ variant = "inline", onDone, autoFocus }: { variant?
             onClick={recording ? stopRec : startRec}
             className={cn(
               "flex size-28 items-center justify-center rounded-full border-2 transition-colors",
-              recording ? "animate-rec border-destructive bg-destructive text-destructive-foreground" : "border-primary bg-primary text-primary-foreground",
+              recording
+                ? "animate-rec border-destructive bg-destructive text-destructive-foreground"
+                : "border-primary bg-primary text-primary-foreground",
             )}
             aria-label={recording ? "Parar gravação" : "Gravar áudio"}
           >
-            {recording ? <Square className="size-10" /> : <Mic className="size-12" strokeWidth={1.5} />}
+            {recording ? (
+              <Square className="size-10" />
+            ) : (
+              <Mic className="size-12" strokeWidth={1.5} />
+            )}
           </button>
           <p className="font-mono text-sm text-muted-foreground">
-            {recording ? `Gravando ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : "Toque para gravar"}
+            {recording
+              ? `Gravando ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
+              : "Toque para gravar"}
           </p>
         </div>
       )}
@@ -214,10 +270,18 @@ export function CaptureBox({ variant = "inline", onDone, autoFocus }: { variant?
         />
         {file && (
           <div className="mx-3 mb-2 flex items-center gap-2 rounded-md border bg-background px-2 py-1.5 text-xs">
-            {preview ? <img src={preview} alt="" className="size-10 rounded object-cover" /> : <FileIcon className="size-4 text-primary" />}
+            {preview ? (
+              <img src={preview} alt="" className="size-10 rounded object-cover" />
+            ) : (
+              <FileIcon className="size-4 text-primary" />
+            )}
             <span className="truncate">{file.name}</span>
             <span className="font-mono text-muted-foreground">{fmtSize(file.size)}</span>
-            <button className="ml-auto text-muted-foreground hover:text-foreground" onClick={() => setFile(null)} aria-label="Remover anexo">
+            <button
+              className="ml-auto text-muted-foreground hover:text-foreground"
+              onClick={() => setFile(null)}
+              aria-label="Remover anexo"
+            >
               <X className="size-3.5" />
             </button>
           </div>
@@ -232,10 +296,20 @@ export function CaptureBox({ variant = "inline", onDone, autoFocus }: { variant?
               onClick={recording ? stopRec : startRec}
             >
               {recording ? <Square className="size-3.5" /> : <Mic className="size-3.5" />}
-              {recording ? <span className="font-mono">{`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`}</span> : "Gravar"}
+              {recording ? (
+                <span className="font-mono">{`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`}</span>
+              ) : (
+                "Gravar"
+              )}
             </Button>
           )}
-          <Button type="button" size="sm" variant="ghost" className="h-7 gap-1.5 px-2 text-xs" onClick={() => inputRef.current?.click()}>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="h-7 gap-1.5 px-2 text-xs"
+            onClick={() => inputRef.current?.click()}
+          >
             <FileUp className="size-3.5" /> Anexar
           </Button>
           <input
@@ -254,8 +328,16 @@ export function CaptureBox({ variant = "inline", onDone, autoFocus }: { variant?
               <Link2 className="size-3.5" /> link detectado
             </span>
           )}
-          <span className="ml-auto hidden text-[11px] text-muted-foreground sm:inline">Ctrl+Enter</span>
-          <Button type="button" size="sm" className="h-7 gap-1.5 px-3 text-xs" onClick={() => submit()} disabled={busy || recording}>
+          <span className="ml-auto hidden text-[11px] text-muted-foreground sm:inline">
+            Ctrl+Enter
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            className="h-7 gap-1.5 px-3 text-xs"
+            onClick={() => submit()}
+            disabled={busy || recording}
+          >
             {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
             Capturar
           </Button>

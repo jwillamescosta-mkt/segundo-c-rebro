@@ -7,13 +7,18 @@ import { RULES_CONTENT, RULES_TITLE, ensureRulesNote } from "@/lib/rules-note";
 
 /** Banco falso mínimo: só a tabela notes, com as consultas que ensureRulesNote usa. */
 function fakeDb(initial: { id: string; title: string; content?: string }[] = []) {
-  const notes: { id: string; title: string; [k: string]: unknown }[] = initial.map((n) => ({ ...n }));
+  const notes: { id: string; title: string; [k: string]: unknown }[] = initial.map((n) => ({
+    ...n,
+  }));
   const db = {
     notes,
     from: () => ({
       select: () => ({
         eq: (_col: string, title: string) => ({
-          limit: async () => ({ data: notes.filter((n) => n.title === title).map((n) => ({ id: n.id })), error: null }),
+          limit: async () => ({
+            data: notes.filter((n) => n.title === title).map((n) => ({ id: n.id })),
+            error: null,
+          }),
         }),
       }),
       insert: (row: Record<string, unknown>) => ({
@@ -43,7 +48,8 @@ describe("nota Regras do meu cérebro", () => {
       source_kind: "texto",
       status: "pronta",
       pinned: true,
-      summary: "Regras de captura do segundo cérebro: o que guardar, o que nunca guardar e cinco regras práticas.",
+      summary:
+        "Regras de captura do segundo cérebro: o que guardar, o que nunca guardar e cinco regras práticas.",
     });
     expect(RULES_CONTENT).toContain("Ligada a [[Segundo Cérebro]].");
     expect(syncWikilinks).toHaveBeenCalledWith(db, "u1", rules[0]!.id, RULES_CONTENT);

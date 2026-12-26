@@ -24,7 +24,10 @@ const schema = {
         type: "object",
         properties: {
           from: { type: "string", description: "ID da nota do grupo (lista 'NOTAS DO GRUPO')." },
-          to: { type: "string", description: "ID de uma nota candidata ou de outra nota do grupo." },
+          to: {
+            type: "string",
+            description: "ID de uma nota candidata ou de outra nota do grupo.",
+          },
           reason: { type: "string", description: "Por que se conectam, em até 120 caracteres." },
           confidence: { type: "number", minimum: 0, maximum: 1 },
         },
@@ -47,7 +50,11 @@ async function candidatePool(db: DB, batch: BatchNote[]) {
     const { data } = await db.rpc("search_notes", { q: terms.join(" or ") });
     for (const h of (data ?? []).slice(0, 8)) ids.add(h.id);
   }
-  const { data: recent } = await db.from("notes").select("id").order("updated_at", { ascending: false }).limit(40);
+  const { data: recent } = await db
+    .from("notes")
+    .select("id")
+    .order("updated_at", { ascending: false })
+    .limit(40);
   for (const r of recent ?? []) ids.add(r.id);
   for (const n of batch) ids.delete(n.id); // as do grupo entram à parte
   const wanted = [...ids].slice(0, MAX_POOL);
@@ -65,11 +72,21 @@ export async function connectBatch(db: DB, userId: string, batch: BatchNote[]) {
   const { data: existing } = await db
     .from("links")
     .select("source_note_id,target_note_id")
-    .or(`source_note_id.in.(${[...inBatch].join(",")}),target_note_id.in.(${[...inBatch].join(",")})`);
+    .or(
+      `source_note_id.in.(${[...inBatch].join(",")}),target_note_id.in.(${[...inBatch].join(",")})`,
+    );
   const linked = new Set((existing ?? []).map((l) => pairKey(l.source_note_id, l.target_note_id)));
 
-  const line = (n: BatchNote) => JSON.stringify({ id: n.id, titulo: n.title, resumo: (n.summary ?? "").slice(0, 200), tags: n.tags });
-  const r = await chatTool<{ links: { from: string; to: string; reason: string; confidence: number }[] }>(
+  const line = (n: BatchNote) =>
+    JSON.stringify({
+      id: n.id,
+      titulo: n.title,
+      resumo: (n.summary ?? "").slice(0, 200),
+      tags: n.tags,
+    });
+  const r = await chatTool<{
+    links: { from: string; to: string; reason: string; confidence: number }[];
+  }>(
     "Você encontra conexões significativas entre notas de um segundo cérebro pessoal. Para cada nota do GRUPO, escolha até 6 notas realmente relacionadas, entre as CANDIDATAS ou entre as próprias notas do grupo. " +
       "Conecte só quando há relação de verdade (mesma pessoa, mesmo projeto ou cliente, causa e efeito, continuação, contradição). Não force conexões fracas. Motivo curto em português e confiança de 0 a 1.",
     `NOTAS DO GRUPO:\n${batch.map(line).join("\n")}\n\nNOTAS CANDIDATAS (histórico):\n${pool.map(line).join("\n") || "(nenhuma)"}`,
@@ -96,6 +113,9 @@ export async function connectBatch(db: DB, userId: string, batch: BatchNote[]) {
       status: linkStatusForConfidence(confidence),
     });
   }
-  if (rows.length) await db.from("links").upsert(rows, { onConflict: "source_note_id,target_note_id", ignoreDuplicates: true });
+  if (rows.length)
+    await db
+      .from("links")
+      .upsert(rows, { onConflict: "source_note_id,target_note_id", ignoreDuplicates: true });
   return rows.length;
 }

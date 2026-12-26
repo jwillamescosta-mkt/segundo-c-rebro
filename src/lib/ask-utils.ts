@@ -32,7 +32,12 @@ export function expandWithNeighbors(
     for (const l of links) {
       if (out.length >= max) break;
       if (l.status !== "aceita") continue;
-      const other = l.source_note_id === id ? l.target_note_id : l.target_note_id === id ? l.source_note_id : null;
+      const other =
+        l.source_note_id === id
+          ? l.target_note_id
+          : l.target_note_id === id
+            ? l.source_note_id
+            : null;
       if (other && !out.includes(other)) out.push(other);
     }
   }

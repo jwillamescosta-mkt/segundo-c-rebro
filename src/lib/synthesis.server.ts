@@ -15,7 +15,13 @@ export async function synthesize(db: DB, userId: string, topic: string) {
     const tag = topic.startsWith("#") ? topic.slice(1).toLowerCase() : null;
     const ids: string[] = [];
     if (tag) {
-      const { data } = await db.from("notes").select("id").contains("tags", [tag]).neq("type", "diario").order("updated_at", { ascending: false }).limit(MAX_NOTES);
+      const { data } = await db
+        .from("notes")
+        .select("id")
+        .contains("tags", [tag])
+        .neq("type", "diario")
+        .order("updated_at", { ascending: false })
+        .limit(MAX_NOTES);
       ids.push(...(data ?? []).map((n) => n.id));
     }
     const terms = askTerms(tag ?? topic);
@@ -24,12 +30,25 @@ export async function synthesize(db: DB, userId: string, topic: string) {
       const { data: hits } = await db.rpc("search_notes", { q: terms.join(" or ") });
       for (const h of hits ?? []) if (!ids.includes(h.id) && ids.length < MAX_NOTES) ids.push(h.id);
     }
-    if (ids.length < 2) return { ok: false as const, error: "Encontrei poucas notas sobre esse tema. Capture mais e tente de novo." };
+    if (ids.length < 2)
+      return {
+        ok: false as const,
+        error: "Encontrei poucas notas sobre esse tema. Capture mais e tente de novo.",
+      };
 
-    const { data: notes } = await db.from("notes").select("title,type,summary,content,tags").in("id", ids).neq("type", "diario");
+    const { data: notes } = await db
+      .from("notes")
+      .select("title,type,summary,content,tags")
+      .in("id", ids)
+      .neq("type", "diario");
     const sources = (notes ?? []).filter((n) => !(n.tags ?? []).includes("sintese"));
     const per = Math.max(800, Math.floor(40000 / Math.max(1, sources.length)));
-    const context = sources.map((n) => `### [[${n.title}]] (${n.type})\n${n.summary ? `Resumo: ${n.summary}\n` : ""}${(n.content ?? "").slice(0, per)}`).join("\n\n---\n\n");
+    const context = sources
+      .map(
+        (n) =>
+          `### [[${n.title}]] (${n.type})\n${n.summary ? `Resumo: ${n.summary}\n` : ""}${(n.content ?? "").slice(0, per)}`,
+      )
+      .join("\n\n---\n\n");
 
     const today = todayContext();
     const name = tag ? `#${tag}` : topic;
@@ -53,7 +72,15 @@ export async function synthesize(db: DB, userId: string, topic: string) {
     } else {
       const { data, error } = await db
         .from("notes")
-        .insert({ user_id: userId, title, type: "aprendizado", tags: tag ? ["sintese", tag] : ["sintese"], content, status: "pronta", entities: {} })
+        .insert({
+          user_id: userId,
+          title,
+          type: "aprendizado",
+          tags: tag ? ["sintese", tag] : ["sintese"],
+          content,
+          status: "pronta",
+          entities: {},
+        })
         .select("id")
         .single();
       if (error) throw error;
@@ -65,8 +92,10 @@ export async function synthesize(db: DB, userId: string, topic: string) {
     console.error("sintese", topic, e);
     let error = "Não foi possível criar a síntese agora.";
     if (e instanceof GatewayError) {
-      if (e.httpStatus === 402) error = "Créditos de IA esgotados. Adicione créditos e tente de novo.";
-      else if (e.httpStatus === 429) error = "Muitas solicitações à IA agora. Aguarde um pouco e tente de novo.";
+      if (e.httpStatus === 402)
+        error = "Créditos de IA esgotados. Adicione créditos e tente de novo.";
+      else if (e.httpStatus === 429)
+        error = "Muitas solicitações à IA agora. Aguarde um pouco e tente de novo.";
     }
     return { ok: false as const, error };
   }

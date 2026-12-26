@@ -48,10 +48,11 @@ export function extractHashtags(md: string): string[] {
 
 export function mergeTags(...lists: (string[] | null | undefined)[]): string[] {
   const s = new Set<string>();
-  for (const l of lists) for (const t of l ?? []) {
-    const v = t.trim().replace(/^#/, "").toLocaleLowerCase("pt-BR");
-    if (v) s.add(v);
-  }
+  for (const l of lists)
+    for (const t of l ?? []) {
+      const v = t.trim().replace(/^#/, "").toLocaleLowerCase("pt-BR");
+      if (v) s.add(v);
+    }
   return [...s];
 }
 
@@ -61,7 +62,10 @@ export function linkStatusForConfidence(confidence: number): "aceita" | "sugerid
 }
 
 export function sanitizeFilename(title: string) {
-  const s = title.replace(/[\\/:*?"<>|#^[\]]/g, "-").replace(/\s+/g, " ").trim();
+  const s = title
+    .replace(/[\\/:*?"<>|#^[\]]/g, "-")
+    .replace(/\s+/g, " ")
+    .trim();
   return (s || "Sem título").slice(0, 120);
 }
 

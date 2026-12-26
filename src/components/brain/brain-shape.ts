@@ -46,7 +46,15 @@ function brainTargetUpright(x: number, y: number, z: number, side: 1 | -1, R: nu
   return { x: outX, y: dy * R * flat * fold, z: dz * R * fold };
 }
 
-type SimNode = { id?: string | number; x?: number; y?: number; z?: number; vx?: number; vy?: number; vz?: number };
+type SimNode = {
+  id?: string | number;
+  x?: number;
+  y?: number;
+  z?: number;
+  vx?: number;
+  vy?: number;
+  vz?: number;
+};
 
 /** Força (formato d3-force) que puxa cada nota para a casca do cérebro. */
 export function brainForce(R: () => number, strength = 0.25) {
@@ -78,7 +86,13 @@ export function brainSurface(count: number, R: number) {
     const th = rnd() * Math.PI * 2;
     const k = Math.sqrt(1 - u * u);
     const side = i % 2 ? 1 : -1;
-    const t = brainTarget(side * GAP * R + k * Math.cos(th) * R, u * R, k * Math.sin(th) * R, side, R);
+    const t = brainTarget(
+      side * GAP * R + k * Math.cos(th) * R,
+      u * R,
+      k * Math.sin(th) * R,
+      side,
+      R,
+    );
     pos[i * 3] = t.x;
     pos[i * 3 + 1] = t.y;
     pos[i * 3 + 2] = t.z;

@@ -46,7 +46,12 @@ export async function chatText(system: string, parts: Part[]): Promise<string> {
   return "";
 }
 
-export async function chatTool<T>(system: string, user: string, name: string, parameters: Record<string, unknown>): Promise<T> {
+export async function chatTool<T>(
+  system: string,
+  user: string,
+  name: string,
+  parameters: Record<string, unknown>,
+): Promise<T> {
   const res = await generateChatCompletion({
     model: MODEL,
     messages: [
@@ -102,7 +107,10 @@ export function todayContext() {
 }
 
 async function setProgress(db: DB, id: string, progress: string) {
-  await db.from("notes").update({ progress, status: "processando", error_message: null }).eq("id", id);
+  await db
+    .from("notes")
+    .update({ progress, status: "processando", error_message: null })
+    .eq("id", id);
 }
 
 async function download(db: DB, path: string) {
@@ -112,8 +120,14 @@ async function download(db: DB, path: string) {
 }
 
 function meta(html: string, key: string) {
-  const re1 = new RegExp(`<meta[^>]+(?:property|name)=["']${key}["'][^>]*content=["']([^"']*)["']`, "i");
-  const re2 = new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${key}["']`, "i");
+  const re1 = new RegExp(
+    `<meta[^>]+(?:property|name)=["']${key}["'][^>]*content=["']([^"']*)["']`,
+    "i",
+  );
+  const re2 = new RegExp(
+    `<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${key}["']`,
+    "i",
+  );
   const m = html.match(re1) ?? html.match(re2);
   return m?.[1] ? decodeEntities(m[1]).trim() : null;
 }
@@ -122,7 +136,9 @@ async function extractLink(url: string) {
   // `u` é o endereço final, depois dos redirecionamentos conferidos um a um.
   const { url: u, text: html } = await fetchPublicText(url);
   const title =
-    meta(html, "og:title") ?? decodeEntities(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "").trim() ?? u.hostname;
+    meta(html, "og:title") ??
+    decodeEntities(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "").trim() ??
+    u.hostname;
   const description = meta(html, "og:description") ?? meta(html, "description");
   let image = meta(html, "og:image");
   if (image) {
@@ -132,7 +148,10 @@ async function extractLink(url: string) {
       image = null;
     }
   }
-  const main = html.match(/<(article|main)[^>]*>([\s\S]*?)<\/\1>/i)?.[2] ?? html.match(/<body[^>]*>([\s\S]*)<\/body>/i)?.[1] ?? html;
+  const main =
+    html.match(/<(article|main)[^>]*>([\s\S]*?)<\/\1>/i)?.[2] ??
+    html.match(/<body[^>]*>([\s\S]*)<\/body>/i)?.[1] ??
+    html;
   const text = decodeEntities(
     main
       .replace(/<(script|style|noscript|svg|nav|footer|header|form|aside)[\s\S]*?<\/\1>/gi, " ")
@@ -167,40 +186,68 @@ interface Analysis {
   type: string;
   tags: string[];
   tasks: { text: string; due_date: string | null; due_time?: string | null }[];
-  events?: { title: string; date: string; start_time: string | null; end_time: string | null; confidence: number }[];
+  events?: {
+    title: string;
+    date: string;
+    start_time: string | null;
+    end_time: string | null;
+    confidence: number;
+  }[];
   entities: { pessoas?: string[]; clientes?: string[]; projetos?: string[] };
 }
 
 const analysisSchema = {
   type: "object",
   properties: {
-    title: { type: "string", description: "Título curto e claro (até 70 caracteres), em português." },
+    title: {
+      type: "string",
+      description: "Título curto e claro (até 70 caracteres), em português.",
+    },
     summary: { type: "string", description: "Resumo de 2 a 3 frases." },
     type: { type: "string", enum: NOTE_TYPE_VALUES },
-    tags: { type: "array", items: { type: "string" }, description: "3 a 6 tags, minúsculas, sem #, sem espaços." },
+    tags: {
+      type: "array",
+      items: { type: "string" },
+      description: "3 a 6 tags, minúsculas, sem #, sem espaços.",
+    },
     tasks: {
       type: "array",
       items: {
         type: "object",
         properties: {
           text: { type: "string" },
-          due_date: { type: ["string", "null"], description: "Data real YYYY-MM-DD calculada a partir de hoje, ou null." },
-          due_time: { type: ["string", "null"], description: "Hora do prazo HH:MM (24h), só se a nota disser a hora; senão null." },
+          due_date: {
+            type: ["string", "null"],
+            description: "Data real YYYY-MM-DD calculada a partir de hoje, ou null.",
+          },
+          due_time: {
+            type: ["string", "null"],
+            description: "Hora do prazo HH:MM (24h), só se a nota disser a hora; senão null.",
+          },
         },
         required: ["text", "due_date", "due_time"],
       },
     },
     events: {
       type: "array",
-      description: "Compromissos com data marcada: reuniões, consultas, viagens, aniversários, datas importantes. Prazos de entrega vão em tasks, não aqui.",
+      description:
+        "Compromissos com data marcada: reuniões, consultas, viagens, aniversários, datas importantes. Prazos de entrega vão em tasks, não aqui.",
       items: {
         type: "object",
         properties: {
           title: { type: "string", description: "Título curto do compromisso." },
           date: { type: "string", description: "Data real YYYY-MM-DD." },
-          start_time: { type: ["string", "null"], description: "Início HH:MM (24h) ou null se for o dia todo." },
+          start_time: {
+            type: ["string", "null"],
+            description: "Início HH:MM (24h) ou null se for o dia todo.",
+          },
           end_time: { type: ["string", "null"], description: "Fim HH:MM (24h) ou null." },
-          confidence: { type: "number", minimum: 0, maximum: 1, description: "Certeza de que é um compromisso real com essa data e hora." },
+          confidence: {
+            type: "number",
+            minimum: 0,
+            maximum: 1,
+            description: "Certeza de que é um compromisso real com essa data e hora.",
+          },
         },
         required: ["title", "date", "start_time", "end_time", "confidence"],
       },
@@ -223,7 +270,12 @@ function keptMarks(entities: unknown) {
   return Object.fromEntries([SPLIT_KEY, VIA_KEY].filter((k) => e[k]).map((k) => [k, e[k]]));
 }
 
-export async function runPipeline(db: DB, userId: string, noteId: string, mode: "full" | "reanalyze") {
+export async function runPipeline(
+  db: DB,
+  userId: string,
+  noteId: string,
+  mode: "full" | "reanalyze",
+) {
   const { data: note, error } = await db.from("notes").select("*").eq("id", noteId).single();
   if (error || !note) throw new Error("Nota não encontrada.");
 
@@ -235,7 +287,9 @@ export async function runPipeline(db: DB, userId: string, noteId: string, mode: 
 
     // Retomada de uma nota que parou no meio: se a transcrição/extração já foi gravada, não repete
     // (evita texto duplicado e gasto de IA à toa); segue direto para a análise.
-    const extracted = /^## (Transcrição|Conteúdo do arquivo|Texto da página|Descrição)\s*$/m.test(content);
+    const extracted = /^## (Transcrição|Conteúdo do arquivo|Texto da página|Descrição)\s*$/m.test(
+      content,
+    );
     if (mode === "full" && !extracted) {
       const userText = content.trim();
       if (note.source_kind === "audio" && note.attachment_path) {
@@ -243,7 +297,9 @@ export async function runPipeline(db: DB, userId: string, noteId: string, mode: 
         const buf = await download(db, note.attachment_path);
         const e = ext(note.attachment_path);
         // Tenta transcrição dedicada, Gemini e o chat, em sequência; se tudo falhar, o erro diz o que cada uma respondeu.
-        const transcript = await transcribeWithFallbacks(buf, e, (system, parts) => chatText(system, parts as Part[]));
+        const transcript = await transcribeWithFallbacks(buf, e, (system, parts) =>
+          chatText(system, parts as Part[]),
+        );
         if (!transcript) throw new Error("Não foi possível transcrever o áudio.");
         content = (userText ? userText + "\n\n" : "") + "## Transcrição\n\n" + transcript;
       } else if (note.source_kind === "imagem" && note.attachment_path) {
@@ -269,7 +325,13 @@ export async function runPipeline(db: DB, userId: string, noteId: string, mode: 
             "Extraia todo o texto do documento, preservando a estrutura em markdown simples. Responda apenas com o texto extraído.",
             [
               { type: "text", text: "Extraia o texto deste PDF." },
-              { type: "file", file: { file_data: `data:application/pdf;base64,${toB64(buf)}`, filename: "documento.pdf" } },
+              {
+                type: "file",
+                file: {
+                  file_data: `data:application/pdf;base64,${toB64(buf)}`,
+                  filename: "documento.pdf",
+                },
+              },
             ],
           );
         } else if (e === "docx") {
@@ -282,16 +344,24 @@ export async function runPipeline(db: DB, userId: string, noteId: string, mode: 
         content = (userText ? userText + "\n\n" : "") + "## Conteúdo do arquivo\n\n" + text;
       } else if (note.source_kind === "link" && note.source_url) {
         await setProgress(db, noteId, "Lendo página…");
-        const head = (userText && userText !== note.source_url ? userText + "\n\n" : "") + `Fonte: <${note.source_url}>\n\n`;
+        const head =
+          (userText && userText !== note.source_url ? userText + "\n\n" : "") +
+          `Fonte: <${note.source_url}>\n\n`;
         try {
           const page = await extractLink(note.source_url);
           linkTitle = page.title;
           ogImage = page.image;
-          content = head + (page.description ? `> ${page.description}\n\n` : "") + "## Texto da página\n\n" + page.text;
+          content =
+            head +
+            (page.description ? `> ${page.description}\n\n` : "") +
+            "## Texto da página\n\n" +
+            page.text;
         } catch (e) {
           // Site fechado para robôs, fora do ar ou que não é página de texto: o link fica guardado e a nota segue.
           linkUnread = true;
-          content = head + `> Não foi possível ler esta página (${describeError(e)}). A nota foi criada a partir do endereço.`;
+          content =
+            head +
+            `> Não foi possível ler esta página (${describeError(e)}). A nota foi criada a partir do endereço.`;
         }
       }
       await db.from("notes").update({ content, og_image: ogImage }).eq("id", noteId);
@@ -321,9 +391,18 @@ export async function runPipeline(db: DB, userId: string, noteId: string, mode: 
     );
 
     const type = NOTE_TYPE_VALUES.includes(analysis.type as never) ? analysis.type : note.type;
-    const tags = mergeTags(analysis.tags.slice(0, 6), extractHashtags(content), mode === "reanalyze" ? note.tags : []);
-    const keepTitle = mode === "reanalyze" && note.title && !/^(Sem título|Processando…?|Nova captura)$/i.test(note.title);
-    const title = keepTitle ? note.title : (analysis.title || linkTitle || note.title).slice(0, 120);
+    const tags = mergeTags(
+      analysis.tags.slice(0, 6),
+      extractHashtags(content),
+      mode === "reanalyze" ? note.tags : [],
+    );
+    const keepTitle =
+      mode === "reanalyze" &&
+      note.title &&
+      !/^(Sem título|Processando…?|Nova captura)$/i.test(note.title);
+    const title = keepTitle
+      ? note.title
+      : (analysis.title || linkTitle || note.title).slice(0, 120);
 
     await db
       .from("notes")
@@ -333,7 +412,10 @@ export async function runPipeline(db: DB, userId: string, noteId: string, mode: 
         type: note.type === "diario" ? "diario" : type,
         tags,
         // Marca a nota para a passada inteligente em lote (separar em pontos, pessoas/projetos e ligações).
-        entities: withSmart({ ...(analysis.entities ?? {}), ...keptMarks(note.entities) }, "pendente") as Json,
+        entities: withSmart(
+          { ...(analysis.entities ?? {}), ...keptMarks(note.entities) },
+          "pendente",
+        ) as Json,
       })
       .eq("id", noteId);
 
@@ -359,7 +441,9 @@ export async function runPipeline(db: DB, userId: string, noteId: string, mode: 
     // Events: replace suggestions of this note; keep confirmed ones (user may have accepted them)
     await db.from("events").delete().eq("note_id", noteId).eq("status", "sugerido");
     const { data: kept } = await db.from("events").select("title,starts_at").eq("note_id", noteId);
-    const keptKeys = new Set((kept ?? []).map((e) => `${normalizeTitle(e.title)}|${+new Date(e.starts_at)}`));
+    const keptKeys = new Set(
+      (kept ?? []).map((e) => `${normalizeTitle(e.title)}|${+new Date(e.starts_at)}`),
+    );
     const eventRows = (analysis.events ?? []).flatMap((e) => {
       const startTime = cleanTime(e.start_time);
       const starts_at = localToTimestamptz(e.date, startTime);
@@ -367,31 +451,44 @@ export async function runPipeline(db: DB, userId: string, noteId: string, mode: 
       if (keptKeys.has(`${normalizeTitle(e.title)}|${+new Date(starts_at)}`)) return [];
       const endTime = cleanTime(e.end_time);
       const confidence = Math.max(0, Math.min(1, Number(e.confidence) || 0));
-      return [{
-        user_id: userId,
-        note_id: noteId,
-        title: e.title.trim().slice(0, 200),
-        starts_at,
-        ends_at: startTime && endTime && endTime > startTime ? localToTimestamptz(e.date, endTime) : null,
-        all_day: !startTime,
-        confidence,
-        status: eventStatusForConfidence(confidence),
-      }];
+      return [
+        {
+          user_id: userId,
+          note_id: noteId,
+          title: e.title.trim().slice(0, 200),
+          starts_at,
+          ends_at:
+            startTime && endTime && endTime > startTime
+              ? localToTimestamptz(e.date, endTime)
+              : null,
+          all_day: !startTime,
+          confidence,
+          status: eventStatusForConfidence(confidence),
+        },
+      ];
     });
     if (eventRows.length) await db.from("events").insert(eventRows);
 
     await syncWikilinks(db, userId, noteId, content);
-    await db.from("notes").update({ status: "pronta", progress: null, error_message: null }).eq("id", noteId);
+    await db
+      .from("notes")
+      .update({ status: "pronta", progress: null, error_message: null })
+      .eq("id", noteId);
     return { ok: true as const };
   } catch (e) {
     let message = e instanceof Error ? e.message : "Erro desconhecido.";
     if (e instanceof GatewayError) {
-      if (e.httpStatus === 402) message = "Créditos de IA esgotados. Adicione créditos e tente de novo.";
-      else if (e.httpStatus === 429) message = "Muitas solicitações à IA agora. Aguarde um pouco e tente de novo.";
+      if (e.httpStatus === 402)
+        message = "Créditos de IA esgotados. Adicione créditos e tente de novo.";
+      else if (e.httpStatus === 429)
+        message = "Muitas solicitações à IA agora. Aguarde um pouco e tente de novo.";
       else message = `A IA não conseguiu processar esta nota (${describeError(e)}).`;
     }
     console.error("processar-nota", noteId, e);
-    await db.from("notes").update({ status: "erro", progress: null, error_message: message }).eq("id", noteId);
+    await db
+      .from("notes")
+      .update({ status: "erro", progress: null, error_message: message })
+      .eq("id", noteId);
     return { ok: false as const, error: message };
   }
 }

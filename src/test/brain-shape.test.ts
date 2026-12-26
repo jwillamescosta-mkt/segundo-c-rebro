@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { brainForce, brainRadius, brainSurface, brainTarget, hemisphereOf } from "@/components/brain/brain-shape";
+import {
+  brainForce,
+  brainRadius,
+  brainSurface,
+  brainTarget,
+  hemisphereOf,
+} from "@/components/brain/brain-shape";
 
 describe("grafo em forma de cérebro", () => {
   it("cada nota fica sempre do mesmo lado (hemisfério estável)", () => {
@@ -19,7 +25,9 @@ describe("grafo em forma de cérebro", () => {
     const top = brainTarget(94, 0, 500, 1, R);
     expect(Math.abs(bottom.z)).toBeLessThan(Math.abs(top.z));
     // Comprido no sentido frente-trás (vertical na tela).
-    expect(Math.abs(brainTarget(94, 500, 0, 1, R).y)).toBeGreaterThan(Math.abs(brainTarget(94, 0, 500, 1, R).z));
+    expect(Math.abs(brainTarget(94, 500, 0, 1, R).y)).toBeGreaterThan(
+      Math.abs(brainTarget(94, 0, 500, 1, R).z),
+    );
   });
 
   it("a força aproxima as notas da casca a cada passo", () => {
@@ -29,8 +37,12 @@ describe("grafo em forma de cérebro", () => {
     f.initialize([n]);
     for (let i = 0; i < 300; i++) {
       f(1);
-      n.x += n.vx; n.y += n.vy; n.z += n.vz;
-      n.vx *= 0.6; n.vy *= 0.6; n.vz *= 0.6;
+      n.x += n.vx;
+      n.y += n.vy;
+      n.z += n.vz;
+      n.vx *= 0.6;
+      n.vy *= 0.6;
+      n.vz *= 0.6;
     }
     const t = brainTarget(n.x, n.y, n.z, hemisphereOf("x"), R);
     expect(Math.hypot(t.x - n.x, t.y - n.y, t.z - n.z)).toBeLessThan(2);
@@ -39,7 +51,8 @@ describe("grafo em forma de cérebro", () => {
   it("contorno: pontos determinísticos dentro do tamanho do cérebro; raio cresce com as notas", () => {
     const a = brainSurface(400, 100);
     expect(brainSurface(400, 100)).toEqual(a);
-    for (let i = 0; i < 400; i++) expect(Math.hypot(a[i * 3]!, a[i * 3 + 1]!, a[i * 3 + 2]!)).toBeLessThan(160);
+    for (let i = 0; i < 400; i++)
+      expect(Math.hypot(a[i * 3]!, a[i * 3 + 1]!, a[i * 3 + 2]!)).toBeLessThan(160);
     expect(brainRadius(1000)).toBeGreaterThan(brainRadius(50));
   });
 });

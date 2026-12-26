@@ -150,7 +150,10 @@ export function Sidebar() {
         ...t,
         items: filtered
           .filter((n) => n.type === t.value)
-          .sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.title.localeCompare(b.title, "pt-BR")),
+          .sort(
+            (a, b) =>
+              Number(b.pinned) - Number(a.pinned) || a.title.localeCompare(b.title, "pt-BR"),
+          ),
       })).filter((g) => g.items.length),
     [filtered],
   );
@@ -199,7 +202,11 @@ export function Sidebar() {
             className="h-8 w-full rounded-md border bg-background pl-7 pr-7 text-[13px] outline-none focus:border-primary"
           />
           {q && (
-            <button className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground" onClick={() => setQ("")} aria-label="Limpar busca">
+            <button
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+              onClick={() => setQ("")}
+              aria-label="Limpar busca"
+            >
               <X className="size-3.5" />
             </button>
           )}
@@ -230,7 +237,9 @@ export function Sidebar() {
           >
             <i.icon className="size-3.5" strokeWidth={1.75} /> {i.label}
             {"badge" in i && !!i.badge && (
-              <span className="ml-auto rounded-full bg-primary/15 px-1.5 text-[10px] font-medium tabular-nums text-primary">{i.badge > 99 ? "99+" : i.badge}</span>
+              <span className="ml-auto rounded-full bg-primary/15 px-1.5 text-[10px] font-medium tabular-nums text-primary">
+                {i.badge > 99 ? "99+" : i.badge}
+              </span>
             )}
           </Link>
         ))}
@@ -269,7 +278,10 @@ export function Sidebar() {
         ) : (
           <>
             {tag && (
-              <button onClick={() => setTag(null)} className="mb-2 flex items-center gap-1 px-2 text-xs text-primary">
+              <button
+                onClick={() => setTag(null)}
+                className="mb-2 flex items-center gap-1 px-2 text-xs text-primary"
+              >
                 <Hash className="size-3" />
                 {tag} <X className="size-3" />
               </button>
@@ -287,17 +299,26 @@ export function Sidebar() {
                   ))}
               </div>
             )}
-            {groups.length === 0 && <p className="px-2 text-xs text-muted-foreground">Nenhuma nota ainda.</p>}
+            {groups.length === 0 && (
+              <p className="px-2 text-xs text-muted-foreground">Nenhuma nota ainda.</p>
+            )}
             {groups.map((g) => (
               <div key={g.value} className="mb-1">
                 <button
                   onClick={() => setCollapsed((c) => ({ ...c, [g.value]: !c[g.value] }))}
                   className="flex w-full items-center gap-1.5 rounded px-1 py-1 text-[12px] font-medium text-foreground/80 hover:bg-secondary"
                 >
-                  <ChevronRight className={cn("size-3 transition-transform", !collapsed[g.value] && "rotate-90")} />
+                  <ChevronRight
+                    className={cn(
+                      "size-3 transition-transform",
+                      !collapsed[g.value] && "rotate-90",
+                    )}
+                  />
                   <TypeIcon type={g.value} />
                   {g.label}
-                  <span className="ml-auto font-mono text-[10px] text-muted-foreground">{g.items.length}</span>
+                  <span className="ml-auto font-mono text-[10px] text-muted-foreground">
+                    {g.items.length}
+                  </span>
                 </button>
                 {!collapsed[g.value] && (
                   <div className="ml-3 border-l pl-1">
@@ -306,7 +327,9 @@ export function Sidebar() {
                     ))}
                     {g.items.length > (shown[g.value] ?? 50) && (
                       <button
-                        onClick={() => setShown((s) => ({ ...s, [g.value]: (s[g.value] ?? 50) + 200 }))}
+                        onClick={() =>
+                          setShown((s) => ({ ...s, [g.value]: (s[g.value] ?? 50) + 200 }))
+                        }
                         className="w-full rounded px-2 py-1 text-left text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
                       >
                         Mostrar mais ({g.items.length - (shown[g.value] ?? 50)})
@@ -318,7 +341,9 @@ export function Sidebar() {
             ))}
             {tagCounts.length > 0 && (
               <div className="mt-3 border-t pt-2">
-                <p className="px-2 pb-1 text-[11px] uppercase tracking-wide text-muted-foreground">Tags</p>
+                <p className="px-2 pb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+                  Tags
+                </p>
                 <div className="flex flex-wrap gap-1 px-1">
                   {tagCounts.map(([t, c]) => (
                     <button
@@ -340,7 +365,11 @@ export function Sidebar() {
       </div>
 
       <div className="flex items-center gap-1 border-t p-2">
-        <button onClick={theme.toggle} className="rounded p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground" title="Alternar tema">
+        <button
+          onClick={theme.toggle}
+          className="rounded p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+          title="Alternar tema"
+        >
           {theme.light ? <Moon className="size-4" /> : <Sun className="size-4" />}
         </button>
         <button
@@ -359,9 +388,15 @@ export function Sidebar() {
           className="rounded p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
           title="Exportar tudo (.zip)"
         >
-          {exporting ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+          {exporting ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Download className="size-4" />
+          )}
         </button>
-        <span className="ml-auto font-mono text-[10px] text-muted-foreground">{notes.length} notas</span>
+        <span className="ml-auto font-mono text-[10px] text-muted-foreground">
+          {notes.length} notas
+        </span>
         <button
           onClick={() =>
             supabase.auth.signOut().then(() => {

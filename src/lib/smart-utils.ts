@@ -36,7 +36,9 @@ export function shouldAutoRun(pending: number, threshold: number) {
 export function readThreshold() {
   try {
     const v = Number(localStorage.getItem(STORAGE_KEY));
-    return THRESHOLDS.some((t) => t.value === v) && localStorage.getItem(STORAGE_KEY) !== null ? v : DEFAULT_THRESHOLD;
+    return THRESHOLDS.some((t) => t.value === v) && localStorage.getItem(STORAGE_KEY) !== null
+      ? v
+      : DEFAULT_THRESHOLD;
   } catch {
     return DEFAULT_THRESHOLD;
   }

@@ -10,7 +10,13 @@ import { EASE } from "./motion";
 import { useBrain } from "./app-context";
 
 /** Sessão de revisão: o card vira (3D) para mostrar a resposta; "Errei" volta para o fim da fila. */
-export function StudySession({ cards, onDone }: { cards: Card[]; onDone: (reviewed: number) => void }) {
+export function StudySession({
+  cards,
+  onDone,
+}: {
+  cards: Card[];
+  onDone: (reviewed: number) => void;
+}) {
   const qc = useQueryClient();
   const { byId } = useBrain();
   const [queue, setQueue] = useState(cards);
@@ -62,7 +68,11 @@ export function StudySession({ cards, onDone }: { cards: Card[]; onDone: (review
       <div className="flex items-center gap-3 text-xs text-muted-foreground">
         <span>Faltam {queue.length}</span>
         <div className="h-1 flex-1 overflow-hidden rounded-full bg-secondary">
-          <motion.div className="h-full bg-primary" animate={{ width: `${(reviewed / (reviewed + queue.length)) * 100}%` }} transition={{ ease: EASE }} />
+          <motion.div
+            className="h-full bg-primary"
+            animate={{ width: `${(reviewed / (reviewed + queue.length)) * 100}%` }}
+            transition={{ ease: EASE }}
+          />
         </div>
       </div>
       <AnimatePresence mode="wait">
@@ -93,10 +103,26 @@ export function StudySession({ cards, onDone }: { cards: Card[]; onDone: (review
             style={{ transformStyle: "preserve-3d" }}
             className="relative grid min-h-64 w-full cursor-pointer text-left"
           >
-            <Face label="Pergunta" text={card.question} hint="Toque ou aperte espaço para ver a resposta" />
+            <Face
+              label="Pergunta"
+              text={card.question}
+              hint="Toque ou aperte espaço para ver a resposta"
+            />
             <Face label="Resposta" text={card.answer} back />
-            <motion.span aria-hidden style={{ opacity: goodHint, gridArea: "1 / 1", transform: "rotateY(180deg)" }} className="pointer-events-none m-3 self-start justify-self-start rounded-md border-2 border-emerald-500 px-2 py-0.5 text-sm font-bold text-emerald-500">BOM</motion.span>
-            <motion.span aria-hidden style={{ opacity: badHint, gridArea: "1 / 1", transform: "rotateY(180deg)" }} className="pointer-events-none m-3 self-start justify-self-end rounded-md border-2 border-destructive px-2 py-0.5 text-sm font-bold text-destructive">ERREI</motion.span>
+            <motion.span
+              aria-hidden
+              style={{ opacity: goodHint, gridArea: "1 / 1", transform: "rotateY(180deg)" }}
+              className="pointer-events-none m-3 self-start justify-self-start rounded-md border-2 border-emerald-500 px-2 py-0.5 text-sm font-bold text-emerald-500"
+            >
+              BOM
+            </motion.span>
+            <motion.span
+              aria-hidden
+              style={{ opacity: badHint, gridArea: "1 / 1", transform: "rotateY(180deg)" }}
+              className="pointer-events-none m-3 self-start justify-self-end rounded-md border-2 border-destructive px-2 py-0.5 text-sm font-bold text-destructive"
+            >
+              ERREI
+            </motion.span>
           </motion.button>
         </motion.div>
       </AnimatePresence>
@@ -113,29 +139,52 @@ export function StudySession({ cards, onDone }: { cards: Card[]; onDone: (review
               className={`flex flex-1 flex-col items-center rounded-lg border px-3 py-1.5 text-sm hover:border-primary ${g.grade === 1 ? "hover:border-destructive" : ""}`}
             >
               {g.label}
-              <span className="font-mono text-[10px] text-muted-foreground">{intervalLabel(schedule(card, g.grade, today).interval_days)} · {g.key}</span>
+              <span className="font-mono text-[10px] text-muted-foreground">
+                {intervalLabel(schedule(card, g.grade, today).interval_days)} · {g.key}
+              </span>
             </motion.button>
           ))
         ) : (
-          <p className="text-xs text-muted-foreground">Tente responder de cabeça antes de virar o card.</p>
+          <p className="text-xs text-muted-foreground">
+            Tente responder de cabeça antes de virar o card.
+          </p>
         )}
       </div>
       {note && (
         <p className="text-xs text-muted-foreground">
-          Da nota <Link to="/nota/$id" params={{ id: note.id }} className="text-primary">{note.title}</Link>
+          Da nota{" "}
+          <Link to="/nota/$id" params={{ id: note.id }} className="text-primary">
+            {note.title}
+          </Link>
         </p>
       )}
     </div>
   );
 }
 
-function Face({ label, text, hint, back }: { label: string; text: string; hint?: string; back?: boolean }) {
+function Face({
+  label,
+  text,
+  hint,
+  back,
+}: {
+  label: string;
+  text: string;
+  hint?: string;
+  back?: boolean;
+}) {
   return (
     <div
-      style={{ backfaceVisibility: "hidden", transform: back ? "rotateY(180deg)" : undefined, gridArea: "1 / 1" }}
+      style={{
+        backfaceVisibility: "hidden",
+        transform: back ? "rotateY(180deg)" : undefined,
+        gridArea: "1 / 1",
+      }}
       className={`flex flex-col rounded-xl border p-6 shadow-sm ${back ? "border-primary/50 bg-primary/5" : "bg-panel"}`}
     >
-      <span className="mb-3 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
+      <span className="mb-3 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+        {label}
+      </span>
       <p className="flex-1 whitespace-pre-wrap text-lg leading-relaxed">{text}</p>
       {hint && <span className="mt-4 text-xs text-muted-foreground">{hint}</span>}
     </div>

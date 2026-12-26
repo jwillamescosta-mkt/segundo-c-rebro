@@ -12,7 +12,11 @@ function CountUp({ value }: { value: number }) {
   const [n, setN] = useState(reduced ? value : 0);
   useEffect(() => {
     if (reduced) return setN(value);
-    const c = animate(0, value, { duration: 0.9, ease: EASE, onUpdate: (v) => setN(Math.round(v)) });
+    const c = animate(0, value, {
+      duration: 0.9,
+      ease: EASE,
+      onUpdate: (v) => setN(Math.round(v)),
+    });
     return () => c.stop();
   }, [value, reduced]);
   return <>{n}</>;
@@ -44,7 +48,10 @@ export function BrainPulse({ name, total, connections, pulse }: Props) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, ease: EASE }}
       className="relative overflow-hidden rounded-2xl border bg-panel/70 p-5 backdrop-blur-sm"
-      style={{ backgroundImage: "radial-gradient(28rem 14rem at 100% 0%, color-mix(in oklab, var(--primary) 22%, transparent), transparent 70%)" }}
+      style={{
+        backgroundImage:
+          "radial-gradient(28rem 14rem at 100% 0%, color-mix(in oklab, var(--primary) 22%, transparent), transparent 70%)",
+      }}
     >
       <h1 className="text-2xl font-semibold tracking-tight">
         {hour === null ? "Olá" : greeting(hour)}
@@ -62,14 +69,20 @@ export function BrainPulse({ name, total, connections, pulse }: Props) {
             ["Hoje", pulse.today],
           ].map(([label, value]) => (
             <div key={label}>
-              <dd className="font-mono text-3xl font-semibold tabular-nums"><CountUp value={value as number} /></dd>
+              <dd className="font-mono text-3xl font-semibold tabular-nums">
+                <CountUp value={value as number} />
+              </dd>
               <dt className="text-xs text-muted-foreground">{label}</dt>
             </div>
           ))}
         </dl>
 
         <div className="ml-auto">
-          <div role="img" aria-label={`Capturas nos últimos ${pulse.days.length} dias`} className="flex h-12 items-end gap-1">
+          <div
+            role="img"
+            aria-label={`Capturas nos últimos ${pulse.days.length} dias`}
+            className="flex h-12 items-end gap-1"
+          >
             {pulse.days.map((d, i) => (
               <motion.span
                 key={d.date}
@@ -81,11 +94,16 @@ export function BrainPulse({ name, total, connections, pulse }: Props) {
               />
             ))}
           </div>
-          <p className="mt-1 text-right text-[11px] text-muted-foreground">últimos {pulse.days.length} dias</p>
+          <p className="mt-1 text-right text-[11px] text-muted-foreground">
+            últimos {pulse.days.length} dias
+          </p>
         </div>
       </div>
 
-      <Link to="/grafo" className="mt-4 inline-flex items-center gap-1.5 text-xs text-primary hover:underline">
+      <Link
+        to="/grafo"
+        className="mt-4 inline-flex items-center gap-1.5 text-xs text-primary hover:underline"
+      >
         <Network className="size-3.5" /> Explorar o grafo
       </Link>
     </motion.section>

@@ -34,7 +34,11 @@ function open(): Promise<IDBDatabase> {
   });
 }
 
-async function tx<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+async function tx<T>(
+  store: string,
+  mode: IDBTransactionMode,
+  fn: (s: IDBObjectStore) => IDBRequest<T>,
+): Promise<T> {
   const db = await open();
   return new Promise((resolve, reject) => {
     const t = db.transaction(store, mode);
@@ -45,11 +49,19 @@ async function tx<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectS
   });
 }
 
-const changed = () => typeof window !== "undefined" && window.dispatchEvent(new Event(OUTBOX_EVENT));
+const changed = () =>
+  typeof window !== "undefined" && window.dispatchEvent(new Event(OUTBOX_EVENT));
 
 /** Guarda a captura no aparelho. Devolve o id (que será o id da nota). */
 export async function enqueue(text: string, file: File | null) {
-  const item: QueuedCapture = { id: crypto.randomUUID(), text, file, fileName: file?.name ?? null, fileType: file?.type ?? null, createdAt: Date.now() };
+  const item: QueuedCapture = {
+    id: crypto.randomUUID(),
+    text,
+    file,
+    fileName: file?.name ?? null,
+    fileType: file?.type ?? null,
+    createdAt: Date.now(),
+  };
   await tx(STORE, "readwrite", (s) => s.put(item));
   changed();
   return item.id;
@@ -57,7 +69,11 @@ export async function enqueue(text: string, file: File | null) {
 
 export async function listQueued() {
   if (typeof indexedDB === "undefined") return [];
-  const items = await tx<QueuedCapture[]>(STORE, "readonly", (s) => s.getAll() as IDBRequest<QueuedCapture[]>);
+  const items = await tx<QueuedCapture[]>(
+    STORE,
+    "readonly",
+    (s) => s.getAll() as IDBRequest<QueuedCapture[]>,
+  );
   return items.sort((a, b) => a.createdAt - b.createdAt);
 }
 
@@ -67,11 +83,14 @@ export async function removeQueued(id: string) {
 }
 
 async function markFailed(item: QueuedCapture, error: string) {
-  await tx(STORE, "readwrite", (s) => s.put({ ...item, tries: (item.tries ?? 0) + 1, lastError: error }));
+  await tx(STORE, "readwrite", (s) =>
+    s.put({ ...item, tries: (item.tries ?? 0) + 1, lastError: error }),
+  );
   changed();
 }
 
-export const queuedFile = (it: QueuedCapture) => (it.file ? new File([it.file], it.fileName ?? "captura", { type: it.fileType ?? "" }) : null);
+export const queuedFile = (it: QueuedCapture) =>
+  it.file ? new File([it.file], it.fileName ?? "captura", { type: it.fileType ?? "" }) : null;
 
 /**
  * Envia os itens em ordem. Um item com problema não bloqueia os outros; só sai da caixa quem foi confirmado.
@@ -125,8 +144,14 @@ export function recClear() {
 /** Áudio que sobrou de uma gravação interrompida (ou null). Não apaga: chame recClear depois de guardar. */
 export async function recRecover() {
   if (typeof indexedDB === "undefined") return null;
-  const chunks = await tx<Blob[]>(REC, "readonly", (s) => s.getAll() as IDBRequest<Blob[]>).catch(() => []);
+  const chunks = await tx<Blob[]>(REC, "readonly", (s) => s.getAll() as IDBRequest<Blob[]>).catch(
+    () => [],
+  );
   if (!chunks.length) return null;
   const type = chunks[0]!.type || "audio/mp4";
-  return new File(chunks, `gravacao-recuperada-${Date.now()}.${type.includes("webm") ? "webm" : "m4a"}`, { type });
+  return new File(
+    chunks,
+    `gravacao-recuperada-${Date.now()}.${type.includes("webm") ? "webm" : "m4a"}`,
+    { type },
+  );
 }

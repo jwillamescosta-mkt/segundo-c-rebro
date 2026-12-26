@@ -7,7 +7,15 @@ import { Button } from "@/components/ui/button";
 import { generateCardsFn } from "@/lib/study.functions";
 
 /** Pede à IA flashcards de uma nota. */
-export function GenerateCardsButton({ noteId, label = "Gerar flashcards", className }: { noteId: string; label?: string; className?: string }) {
+export function GenerateCardsButton({
+  noteId,
+  label = "Gerar flashcards",
+  className,
+}: {
+  noteId: string;
+  label?: string;
+  className?: string;
+}) {
   const gen = useServerFn(generateCardsFn);
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -31,7 +39,8 @@ export function GenerateCardsButton({ noteId, label = "Gerar flashcards", classN
         }
       }}
     >
-      {busy ? <Loader2 className="size-3 animate-spin" /> : <GraduationCap className="size-3" />} {busy ? "Criando perguntas…" : label}
+      {busy ? <Loader2 className="size-3 animate-spin" /> : <GraduationCap className="size-3" />}{" "}
+      {busy ? "Criando perguntas…" : label}
     </Button>
   );
 }

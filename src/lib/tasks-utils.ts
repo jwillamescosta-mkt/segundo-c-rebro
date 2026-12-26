@@ -79,7 +79,12 @@ export function localDate(ts: string) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(ts));
 }
 export function localTime(ts: string) {
-  return new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ts));
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: TZ,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(new Date(ts));
 }
 
 export function addDaysISO(iso: string, n: number) {
@@ -101,20 +106,50 @@ export interface AgendaItem {
 
 /** Junta tarefas com data e eventos num mapa dia → itens ordenados (sem hora primeiro). */
 export function buildAgenda(
-  tasks: { id: string; text: string; due_date: string | null; due_time: string | null; note_id: string | null; done: boolean }[],
-  events: { id: string; title: string; starts_at: string; all_day: boolean; note_id: string | null; status: string }[],
+  tasks: {
+    id: string;
+    text: string;
+    due_date: string | null;
+    due_time: string | null;
+    note_id: string | null;
+    done: boolean;
+  }[],
+  events: {
+    id: string;
+    title: string;
+    starts_at: string;
+    all_day: boolean;
+    note_id: string | null;
+    status: string;
+  }[],
   from: string,
   to: string,
 ) {
   const items: AgendaItem[] = [];
   for (const t of tasks) {
     if (!t.due_date || t.due_date < from || t.due_date > to) continue;
-    items.push({ kind: "tarefa", id: t.id, date: t.due_date, time: cleanTime(t.due_time), title: t.text, note_id: t.note_id, done: t.done });
+    items.push({
+      kind: "tarefa",
+      id: t.id,
+      date: t.due_date,
+      time: cleanTime(t.due_time),
+      title: t.text,
+      note_id: t.note_id,
+      done: t.done,
+    });
   }
   for (const e of events) {
     const date = localDate(e.starts_at);
     if (date < from || date > to) continue;
-    items.push({ kind: "evento", id: e.id, date, time: e.all_day ? null : localTime(e.starts_at), title: e.title, note_id: e.note_id, suggested: e.status === "sugerido" });
+    items.push({
+      kind: "evento",
+      id: e.id,
+      date,
+      time: e.all_day ? null : localTime(e.starts_at),
+      title: e.title,
+      note_id: e.note_id,
+      suggested: e.status === "sugerido",
+    });
   }
   items.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? ""));
   const byDay = new Map<string, AgendaItem[]>();
@@ -135,21 +170,31 @@ export function agendaToMarkdown(
     for (const i of items) {
       const box = i.kind === "tarefa" ? `- [${i.done ? "x" : " "}] ` : "- ";
       const note = titleOf(i.note_id);
-      lines.push(`${box}${i.time ? `${i.time} ` : ""}${i.title}${i.suggested ? " (sugestão)" : ""}${note ? ` — [[${note}]]` : ""}`);
+      lines.push(
+        `${box}${i.time ? `${i.time} ` : ""}${i.title}${i.suggested ? " (sugestão)" : ""}${note ? ` — [[${note}]]` : ""}`,
+      );
     }
     lines.push("");
   }
   const undated = tasks.filter((t) => !t.due_date);
   if (undated.length) {
     lines.push("## Sem data", "");
-    for (const t of undated) lines.push(`- [${t.done ? "x" : " "}] ${t.text}${titleOf(t.note_id) ? ` — [[${titleOf(t.note_id)}]]` : ""}`);
+    for (const t of undated)
+      lines.push(
+        `- [${t.done ? "x" : " "}] ${t.text}${titleOf(t.note_id) ? ` — [[${titleOf(t.note_id)}]]` : ""}`,
+      );
     lines.push("");
   }
   return lines.join("\n");
 }
 
 export function formatDayBR(iso: string) {
-  return new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", weekday: "long", day: "2-digit", month: "long" }).format(new Date(`${iso}T12:00:00Z`));
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+  }).format(new Date(`${iso}T12:00:00Z`));
 }
 
 export function formatDateBR(iso: string) {

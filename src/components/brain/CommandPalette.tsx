@@ -1,6 +1,19 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { BrainCircuit, CalendarDays, Inbox, GraduationCap, Home, Target, ListTodo, Network, Plus, Search, Share2, FilePlus } from "lucide-react";
+import {
+  BrainCircuit,
+  CalendarDays,
+  Inbox,
+  GraduationCap,
+  Home,
+  Target,
+  ListTodo,
+  Network,
+  Plus,
+  Search,
+  Share2,
+  FilePlus,
+} from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -35,7 +48,12 @@ export function CommandPalette() {
   async function newNote() {
     const title = q.trim() || "Nova nota";
     try {
-      const n = await createNote({ title, content: `# ${title}\n\n`, type: "ideia", status: "pronta" });
+      const n = await createNote({
+        title,
+        content: `# ${title}\n\n`,
+        type: "ideia",
+        status: "pronta",
+      });
       qc.setQueryData<Note[]>(["notes"], (old) => [n, ...(old ?? [])]);
       navigate({ to: "/nota/$id", params: { id: n.id } });
     } catch (e) {
@@ -45,7 +63,11 @@ export function CommandPalette() {
 
   return (
     <CommandDialog open={paletteOpen} onOpenChange={setPaletteOpen}>
-      <CommandInput placeholder="Abrir nota, criar, ir para o grafo, buscar…" value={q} onValueChange={setQ} />
+      <CommandInput
+        placeholder="Abrir nota, criar, ir para o grafo, buscar…"
+        value={q}
+        onValueChange={setQ}
+      />
       <CommandList>
         <CommandEmpty>Nada encontrado.</CommandEmpty>
         <CommandGroup heading="Ações">
@@ -61,7 +83,10 @@ export function CommandPalette() {
           <CommandItem value="hoje nota diaria" onSelect={() => go(openToday)}>
             <CalendarDays /> Nota de hoje
           </CommandItem>
-          <CommandItem value="revisar revisao semanal triagem" onSelect={() => go(() => navigate({ to: "/revisar" }))}>
+          <CommandItem
+            value="revisar revisao semanal triagem"
+            onSelect={() => go(() => navigate({ to: "/revisar" }))}
+          >
             <Inbox /> Revisar (revisão semanal)
           </CommandItem>
           <CommandItem value="inicio" onSelect={() => go(() => navigate({ to: "/inicio" }))}>
@@ -82,7 +107,10 @@ export function CommandPalette() {
           <CommandItem value="tarefas" onSelect={() => go(() => navigate({ to: "/tarefas" }))}>
             <ListTodo /> Tarefas
           </CommandItem>
-          <CommandItem value="compartilhadas" onSelect={() => go(() => navigate({ to: "/compartilhadas" }))}>
+          <CommandItem
+            value="compartilhadas"
+            onSelect={() => go(() => navigate({ to: "/compartilhadas" }))}
+          >
             <Share2 /> Compartilhadas
           </CommandItem>
         </CommandGroup>
@@ -108,7 +136,10 @@ export function CommandPalette() {
                 <Search />
                 <div className="min-w-0">
                   <div className="truncate">{h.title}</div>
-                  <div className="line-clamp-1 text-xs text-muted-foreground" dangerouslySetInnerHTML={{ __html: safeHeadline(h.headline) }} />
+                  <div
+                    className="line-clamp-1 text-xs text-muted-foreground"
+                    dangerouslySetInnerHTML={{ __html: safeHeadline(h.headline) }}
+                  />
                 </div>
               </CommandItem>
             ))}

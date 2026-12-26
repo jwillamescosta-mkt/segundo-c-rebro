@@ -6,9 +6,13 @@ import type GraphCanvasT from "./GraphCanvas";
 // acessam `window` ao carregar e, empacotadas junto com código compartilhado (ex.: motion), derrubavam o servidor
 // inteiro com "window is not defined" (todas as rotas davam 500, inclusive /api/capturar).
 const NoGraph = { default: () => null };
-const GraphCanvas = lazy(() => (import.meta.env.SSR ? Promise.resolve(NoGraph as never) : import("./GraphCanvas")));
+const GraphCanvas = lazy(() =>
+  import.meta.env.SSR ? Promise.resolve(NoGraph as never) : import("./GraphCanvas"),
+);
 // O 3D (three.js) só é baixado quando alguém abre o grafo em 3D.
-const GraphCanvas3D = lazy(() => (import.meta.env.SSR ? Promise.resolve(NoGraph as never) : import("./GraphCanvas3D")));
+const GraphCanvas3D = lazy(() =>
+  import.meta.env.SSR ? Promise.resolve(NoGraph as never) : import("./GraphCanvas3D"),
+);
 
 let webgl: boolean | undefined;
 /** O aparelho consegue desenhar em 3D (WebGL)? Testa uma vez só: cada teste abre um contexto, e o Safari tem limite. */
@@ -25,7 +29,8 @@ export function canUse3D() {
   return webgl;
 }
 
-const OPEN_3D_KEY = "sc-grafo-3d-aberto";/** Marca que o grafo 3D está na tela. Se a página morrer por falta de memória, a marca sobra. */
+const OPEN_3D_KEY =
+  "sc-grafo-3d-aberto"; /** Marca que o grafo 3D está na tela. Se a página morrer por falta de memória, a marca sobra. */
 export function mark3D(on: boolean) {
   if (on) crashed = false; // o 3D voltou à tela por escolha do usuário: esquece a queda
   try {
@@ -66,7 +71,11 @@ export function LazyGraph({
   if (!mounted) return fallback;
   return (
     <Suspense fallback={fallback}>
-      {dimension === "3d" && canUse3D() ? <GraphCanvas3D {...props} onContextLost={onContextLost} /> : <GraphCanvas {...props} />}
+      {dimension === "3d" && canUse3D() ? (
+        <GraphCanvas3D {...props} onContextLost={onContextLost} />
+      ) : (
+        <GraphCanvas {...props} />
+      )}
     </Suspense>
   );
 }

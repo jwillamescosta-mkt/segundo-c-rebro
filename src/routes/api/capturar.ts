@@ -10,7 +10,10 @@ export const Route = createFileRoute("/api/capturar")({
           return await handleCapture(request);
         } catch (e) {
           console.error("api/capturar", e);
-          return new Response(JSON.stringify({ ok: false, mensagem: "Erro inesperado." }), { status: 500, headers: { "content-type": "application/json" } });
+          return new Response(JSON.stringify({ ok: false, mensagem: "Erro inesperado." }), {
+            status: 500,
+            headers: { "content-type": "application/json" },
+          });
         }
       },
     },

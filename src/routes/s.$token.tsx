@@ -26,16 +26,34 @@ function SharedNote() {
     queryKey: ["shared", token],
     queryFn: () => getSharedNoteFn({ data: { token } }),
   });
-  if (q.isLoading) return <div className="flex h-screen items-center justify-center"><Loader2 className="size-5 animate-spin" /></div>;
+  if (q.isLoading)
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <Loader2 className="size-5 animate-spin" />
+      </div>
+    );
   const n = q.data;
-  if (!n) return <div className="flex h-screen items-center justify-center text-sm text-muted-foreground">Esta nota não está mais compartilhada.</div>;
+  if (!n)
+    return (
+      <div className="flex h-screen items-center justify-center text-sm text-muted-foreground">
+        Esta nota não está mais compartilhada.
+      </div>
+    );
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
-      <p className="mb-6 flex items-center gap-2 text-xs text-muted-foreground"><Brain className="size-4 text-primary" /> Segundo Cérebro · somente leitura</p>
+      <p className="mb-6 flex items-center gap-2 text-xs text-muted-foreground">
+        <Brain className="size-4 text-primary" /> Segundo Cérebro · somente leitura
+      </p>
       <h1 className="mb-4 text-3xl font-semibold">{n.title}</h1>
-      {n.url && n.source_kind === "imagem" && <img src={n.url} alt="" className="mb-4 rounded-lg border" />}
+      {n.url && n.source_kind === "imagem" && (
+        <img src={n.url} alt="" className="mb-4 rounded-lg border" />
+      )}
       {n.url && n.source_kind === "audio" && <audio controls src={n.url} className="mb-4 w-full" />}
-      {n.url && n.source_kind === "arquivo" && <a href={n.url} className="mb-4 inline-block text-sm text-primary">Baixar anexo</a>}
+      {n.url && n.source_kind === "arquivo" && (
+        <a href={n.url} className="mb-4 inline-block text-sm text-primary">
+          Baixar anexo
+        </a>
+      )}
       <PlainMarkdown content={n.content} />
     </div>
   );

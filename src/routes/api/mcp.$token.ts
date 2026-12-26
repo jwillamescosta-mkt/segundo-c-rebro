@@ -10,10 +10,17 @@ export const Route = createFileRoute("/api/mcp/$token")({
           return await handleMcp(request, params.token);
         } catch (e) {
           console.error("api/mcp", e);
-          return new Response(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32603, message: "Erro inesperado." } }), {
-            status: 500,
-            headers: { "content-type": "application/json" },
-          });
+          return new Response(
+            JSON.stringify({
+              jsonrpc: "2.0",
+              id: null,
+              error: { code: -32603, message: "Erro inesperado." },
+            }),
+            {
+              status: 500,
+              headers: { "content-type": "application/json" },
+            },
+          );
         }
       },
       // Sem streaming do servidor para o cliente: o protocolo aceita 405 aqui.

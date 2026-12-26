@@ -35,7 +35,13 @@ export function schedule(card: CardState, grade: Grade, today: string) {
     ease = Math.max(1.3, ease + (grade === 2 ? -0.15 : grade === 4 ? 0.15 : 0));
     interval = Math.min(Math.max(interval, 1), 365);
   }
-  return { interval_days: interval, ease: Math.round(ease * 100) / 100, reps, lapses, due: addDaysISO(today, interval) };
+  return {
+    interval_days: interval,
+    ease: Math.round(ease * 100) / 100,
+    reps,
+    lapses,
+    due: addDaysISO(today, interval),
+  };
 }
 
 /** Texto curto do próximo intervalo, para mostrar no botão ("1 dia", "6 dias", "2 meses"). */
@@ -51,7 +57,11 @@ export function cardsToMarkdown(
   cards: { question: string; answer: string; note_id?: string | null }[],
   titleOf: (noteId: string | null) => string | null,
 ) {
-  const flat = (s: string) => s.replace(/\s*\n\s*/g, " ").replace(/::/g, ":").trim();
+  const flat = (s: string) =>
+    s
+      .replace(/\s*\n\s*/g, " ")
+      .replace(/::/g, ":")
+      .trim();
   const lines = ["# Flashcards", "", "#flashcards", ""];
   for (const c of cards) {
     const t = titleOf(c.note_id ?? null);

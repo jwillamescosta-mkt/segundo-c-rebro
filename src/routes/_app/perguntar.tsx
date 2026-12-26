@@ -12,7 +12,12 @@ import { askBrainFn } from "@/lib/ask.functions";
 import { createNote, saveNoteContent } from "@/lib/brain";
 
 export const Route = createFileRoute("/_app/perguntar")({
-  head: () => ({ meta: [{ title: "Perguntar — Segundo Cérebro" }, { name: "description", content: "Pergunte ao seu segundo cérebro." }] }),
+  head: () => ({
+    meta: [
+      { title: "Perguntar — Segundo Cérebro" },
+      { name: "description", content: "Pergunte ao seu segundo cérebro." },
+    ],
+  }),
   component: AskPage,
 });
 
@@ -67,9 +72,21 @@ function AskPage() {
     setBusy(true);
     try {
       const r = await ask({ data: { question: q, history } });
-      setMsgs((m) => [...m, r.ok ? { role: "assistant", content: r.answer, sources: r.sources } : { role: "assistant", content: r.error, error: true }]);
+      setMsgs((m) => [
+        ...m,
+        r.ok
+          ? { role: "assistant", content: r.answer, sources: r.sources }
+          : { role: "assistant", content: r.error, error: true },
+      ]);
     } catch (e) {
-      setMsgs((m) => [...m, { role: "assistant", content: e instanceof Error ? e.message : "Falha ao perguntar.", error: true }]);
+      setMsgs((m) => [
+        ...m,
+        {
+          role: "assistant",
+          content: e instanceof Error ? e.message : "Falha ao perguntar.",
+          error: true,
+        },
+      ]);
     } finally {
       setBusy(false);
       ta.current?.focus();
@@ -78,12 +95,19 @@ function AskPage() {
 
   async function saveAsNote(i: number) {
     const answer = msgs[i];
-    const question = [...msgs.slice(0, i)].reverse().find((m) => m.role === "user")?.content ?? "Pergunta";
+    const question =
+      [...msgs.slice(0, i)].reverse().find((m) => m.role === "user")?.content ?? "Pergunta";
     if (!answer) return;
     try {
       const title = question.length > 80 ? question.slice(0, 78) + "…" : question;
       const content = `# ${title}\n\n> ${question}\n\n${answer.content}\n\n#pergunta`;
-      const n = await createNote({ title, content, type: "aprendizado", tags: ["pergunta"], status: "pronta" });
+      const n = await createNote({
+        title,
+        content,
+        type: "aprendizado",
+        tags: ["pergunta"],
+        status: "pronta",
+      });
       await saveNoteContent(n, { content }); // cria as ligações dos [[wikilinks]] citados
       qc.invalidateQueries({ queryKey: ["notes"] });
       qc.invalidateQueries({ queryKey: ["links"] });
@@ -99,7 +123,10 @@ function AskPage() {
         <BrainCircuit className="size-5 text-primary" />
         <h1 className="mr-auto text-xl font-semibold">Pergunte ao seu cérebro</h1>
         {msgs.length > 0 && (
-          <button onClick={() => setMsgs([])} className="flex items-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground">
+          <button
+            onClick={() => setMsgs([])}
+            className="flex items-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
+          >
             <RotateCcw className="size-3" /> Nova conversa
           </button>
         )}
@@ -107,9 +134,15 @@ function AskPage() {
 
       <div className="flex-1 space-y-4">
         {msgs.length === 0 && (
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ease: EASE, duration: 0.5 }} className="py-6">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ ease: EASE, duration: 0.5 }}
+            className="py-6"
+          >
             <p className="mb-4 text-sm text-muted-foreground">
-              Respostas baseadas nas suas notas, com as fontes citadas. Pergunte sobre o que você sabe, peça resumos, planos de estudo ou prioridades.
+              Respostas baseadas nas suas notas, com as fontes citadas. Pergunte sobre o que você
+              sabe, peça resumos, planos de estudo ou prioridades.
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
               {STARTERS.map((s, i) => (
@@ -136,22 +169,36 @@ function AskPage() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, ease: EASE }}
-              className={m.role === "user" ? "ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-4 py-2 text-sm text-primary-foreground" : "max-w-full"}
+              className={
+                m.role === "user"
+                  ? "ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-4 py-2 text-sm text-primary-foreground"
+                  : "max-w-full"
+              }
             >
               {m.role === "user" ? (
                 <p className="whitespace-pre-wrap">{m.content}</p>
               ) : m.error ? (
-                <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">{m.content}</p>
+                <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
+                  {m.content}
+                </p>
               ) : (
                 <div className="rounded-lg border bg-panel p-4">
                   <Markdown content={m.content} />
                   <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t pt-3">
                     {m.sources?.map((s) => (
-                      <Link key={s.id} to="/nota/$id" params={{ id: s.id }} className="flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors hover:border-primary hover:text-primary">
+                      <Link
+                        key={s.id}
+                        to="/nota/$id"
+                        params={{ id: s.id }}
+                        className="flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors hover:border-primary hover:text-primary"
+                      >
                         <TypeIcon type={s.type} /> {s.title}
                       </Link>
                     ))}
-                    <button onClick={() => saveAsNote(i)} className="ml-auto flex items-center gap-1 rounded px-2 py-0.5 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground">
+                    <button
+                      onClick={() => saveAsNote(i)}
+                      className="ml-auto flex items-center gap-1 rounded px-2 py-0.5 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
+                    >
                       <BookmarkPlus className="size-3" /> Salvar como nota
                     </button>
                   </div>
@@ -205,7 +252,12 @@ function AskPage() {
 /** Três "neurônios" disparando enquanto a IA pensa. */
 function Thinking() {
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="flex items-center gap-2 text-sm text-muted-foreground"
+      role="status"
+    >
       <span className="flex gap-1">
         {[0, 1, 2].map((i) => (
           <motion.span

@@ -15,9 +15,15 @@ import {
 export type CaptureResult = { status: number; body: { ok: boolean; mensagem: string } };
 export type CaptureAuth = { uid: string; tokenId: string };
 
-const fail = (status: number, mensagem: string): CaptureResult => ({ status, body: { ok: false, mensagem } });
+const fail = (status: number, mensagem: string): CaptureResult => ({
+  status,
+  body: { ok: false, mensagem },
+});
 const json = (r: CaptureResult) =>
-  new Response(JSON.stringify(r.body), { status: r.status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+  new Response(JSON.stringify(r.body), {
+    status: r.status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
 
 /**
  * Segurança (Atalhos do iPhone e conector do Claude): o token só cria notas do próprio dono.
@@ -49,12 +55,17 @@ export async function authorizeCapture(token: string | null): Promise<CaptureAut
     .eq("user_id", tok.user_id)
     .eq(`entities->>${VIA_KEY}`, "atalho")
     .gte("created_at", since);
-  if ((count ?? 0) >= HOURLY_LIMIT) return fail(429, "Muitas capturas nesta hora. Tente mais tarde.");
+  if ((count ?? 0) >= HOURLY_LIMIT)
+    return fail(429, "Muitas capturas nesta hora. Tente mais tarde.");
   return { uid: tok.user_id, tokenId: tok.id };
 }
 
 /** Grava a captura (texto, link ou arquivo) na fila de processamento do dono do token. */
-export async function storeCapture({ uid, tokenId }: CaptureAuth, rawText: string, file: File | null): Promise<CaptureResult> {
+export async function storeCapture(
+  { uid, tokenId }: CaptureAuth,
+  rawText: string,
+  file: File | null,
+): Promise<CaptureResult> {
   const text = rawText.trim().slice(0, MAX_TEXT);
   if (!text && !file) return fail(400, "Nada para capturar: envie texto, link ou arquivo.");
 
@@ -68,7 +79,9 @@ export async function storeCapture({ uid, tokenId }: CaptureAuth, rawText: strin
     if (file.size > FILE_LIMITS[kind]) return fail(413, "Arquivo grande demais.");
     source_kind = kind;
     attachment_path = `${uid}/${crypto.randomUUID()}.${up.ext}`;
-    const { error } = await supabaseAdmin.storage.from("anexos").upload(attachment_path, file, { contentType: file.type || undefined });
+    const { error } = await supabaseAdmin.storage
+      .from("anexos")
+      .upload(attachment_path, file, { contentType: file.type || undefined });
     if (error) return fail(500, "Falha ao guardar o arquivo.");
   } else if (url) source_kind = "link";
 
@@ -90,7 +103,10 @@ export async function storeCapture({ uid, tokenId }: CaptureAuth, rawText: strin
     if (attachment_path) await supabaseAdmin.storage.from("anexos").remove([attachment_path]);
     return fail(500, "Não consegui salvar a captura.");
   }
-  await supabaseAdmin.from("capture_tokens").update({ last_used_at: new Date().toISOString() }).eq("id", tokenId);
+  await supabaseAdmin
+    .from("capture_tokens")
+    .update({ last_used_at: new Date().toISOString() })
+    .eq("id", tokenId);
   return { status: 200, body: { ok: true, mensagem: CAPTURE_OK } };
 }
 
@@ -103,14 +119,21 @@ export async function handleCapture(request: Request) {
   let file: File | null = null;
   const type = request.headers.get("content-type") ?? "";
   try {
-    if (type.includes("multipart/form-data") || type.includes("application/x-www-form-urlencoded")) {
+    if (
+      type.includes("multipart/form-data") ||
+      type.includes("application/x-www-form-urlencoded")
+    ) {
       const form = await request.formData();
-      text = [form.get("texto"), form.get("url")].filter((v): v is string => typeof v === "string" && !!v.trim()).join("\n\n");
+      text = [form.get("texto"), form.get("url")]
+        .filter((v): v is string => typeof v === "string" && !!v.trim())
+        .join("\n\n");
       const f = form.get("arquivo");
       if (f && typeof f !== "string" && f.size > 0) file = f;
     } else if (type.includes("application/json")) {
       const body = (await request.json()) as { texto?: unknown; url?: unknown };
-      text = [body.texto, body.url].filter((v): v is string => typeof v === "string" && !!v.trim()).join("\n\n");
+      text = [body.texto, body.url]
+        .filter((v): v is string => typeof v === "string" && !!v.trim())
+        .join("\n\n");
     } else {
       text = await request.text();
     }

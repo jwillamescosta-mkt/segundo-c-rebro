@@ -30,6 +30,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { clearBackupsOnSignOut } from "@/lib/draft-backup";
 import { cn } from "@/lib/utils";
 import { NOTE_TYPES, safeHeadline } from "@/lib/markdown-utils";
 import { getOrCreateDaily, type NoteMeta as Note } from "@/lib/brain";
@@ -362,7 +363,12 @@ export function Sidebar() {
         </button>
         <span className="ml-auto font-mono text-[10px] text-muted-foreground">{notes.length} notas</span>
         <button
-          onClick={() => supabase.auth.signOut().then(() => (window.location.href = "/entrar"))}
+          onClick={() =>
+            supabase.auth.signOut().then(() => {
+              clearBackupsOnSignOut();
+              window.location.href = "/entrar";
+            })
+          }
           className="rounded p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
           title="Sair"
         >

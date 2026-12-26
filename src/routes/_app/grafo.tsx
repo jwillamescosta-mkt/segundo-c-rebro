@@ -60,7 +60,7 @@ function GraphPage() {
     });
   // Painel de filtros recolhível; a escolha fica salva neste navegador.
   const [open, setOpen] = useState(true);
-  // 3D por padrão quando o aparelho suporta; a escolha fica salva neste navegador.
+  // No celular abre em 2D, que é mais leve; no computador, em 3D se o aparelho suporta. A escolha fica salva.
   const [dim, setDim] = useState<"2d" | "3d">("2d");
   useEffect(() => {
     let saved: string | null = null;
@@ -70,12 +70,13 @@ function GraphPage() {
       /* sem armazenamento */
     }
     const crashed = crashed3D();
+    const wants3D = saved ? saved === "3d" : window.innerWidth >= 768;
     // `id` fixo: a página monta mais de uma vez na abertura e o aviso deve aparecer uma vez só.
-    if (crashed && saved !== "2d")
+    if (crashed && wants3D)
       toast.info("O grafo 3D fechou sozinho da última vez. Abri em 2D para poupar memória.", {
         id: "grafo-3d-queda",
       });
-    setDim(saved === "2d" || crashed || !canUse3D() ? "2d" : "3d");
+    setDim(wants3D && !crashed && canUse3D() ? "3d" : "2d");
   }, []);
   // Marca "3D na tela" só enquanto o grafo está visível: se a página cair por memória, a marca sobra e a próxima abre em 2D.
   useEffect(() => {

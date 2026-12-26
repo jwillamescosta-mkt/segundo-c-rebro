@@ -224,7 +224,7 @@ export default function GraphCanvas({
             (activeSet?.has(id) ?? false);
           if (showLabel && !dim) {
             const fs = Math.max(11 / scale, 2);
-            ctx.font = `${fs}px Inter, sans-serif`;
+            ctx.font = `${fs}px "Inter Variable", sans-serif`;
             ctx.textAlign = "center";
             ctx.textBaseline = "top";
             ctx.fillStyle = colors.label;

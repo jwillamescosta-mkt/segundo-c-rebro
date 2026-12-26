@@ -10,6 +10,9 @@ describe("proteções do navegador", () => {
       .find((d) => d.startsWith("connect-src"));
     expect(connect).toBe(`connect-src 'self' data: blob: ${DB} wss://banco.supabase.co`);
   });
+  it("não carrega nada do Google", () => {
+    expect(contentSecurityPolicy(DB)).not.toMatch(/google|gstatic/);
+  });
   it("protege páginas e mantém corpo e status", async () => {
     const r = withSecurityHeaders(
       new Response("<p>oi</p>", { status: 404, headers: { "content-type": "text/html" } }),

@@ -214,7 +214,11 @@ export async function saveNoteContent(note: Pick<Note, "id" | "tags">, patch: { 
   const user_id = await currentUserId();
   const update: Partial<Note> = { ...patch };
   if (patch.content !== undefined) update.tags = mergeTags(note.tags, extractHashtags(patch.content));
-  const { data, error } = await supabase.from("notes").update(update).eq("id", note.id).select("id");
+  const { data, error } = await supabase
+    .from("notes")
+    .update(update)
+    .eq("id", note.id)
+    .select("id");
   if (error) throw error;
   if (!data.length) return; // a nota foi excluída enquanto o texto era salvo
   if (patch.content !== undefined) await syncWikilinks(supabase, user_id, note.id, patch.content);

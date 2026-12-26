@@ -171,6 +171,8 @@ export function useDraftSync(
         queue.base = plain(server);
         conflict = toast("Há um texto não salvo neste aparelho, mas a nota mudou depois.", {
           duration: Infinity,
+          position: "top-center", // embaixo cobriria o menu do celular
+          closeButton: true,
           action: { label: "Recuperar", onClick: () => replace(text) },
         });
       }

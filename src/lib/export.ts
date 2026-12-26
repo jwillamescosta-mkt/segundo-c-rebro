@@ -2,7 +2,7 @@ import JSZip from "jszip";
 import { fetchAllCards, fetchAllNotesFull, type CalendarEvent, type Link, type Note, type Task } from "./brain";
 import { cardsToMarkdown } from "./study-utils";
 import { noteToMarkdown, sanitizeFilename } from "./markdown-utils";
-import { agendaToMarkdown } from "./tasks-utils";
+import { agendaToMarkdown, localDate } from "./tasks-utils";
 import { buildBrainMap, folderIndex, folderOf } from "./brain-map";
 
 export async function exportVault(links: Link[], tasks: Task[] = [], events: CalendarEvent[] = []) {
@@ -44,7 +44,7 @@ export async function exportVault(links: Link[], tasks: Task[] = [], events: Cal
   const blob = await zip.generateAsync({ type: "blob" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `segundo-cerebro-${new Date().toISOString().slice(0, 10)}.zip`;
+  a.download = `segundo-cerebro-${localDate(new Date().toISOString())}.zip`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }

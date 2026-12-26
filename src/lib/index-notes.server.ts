@@ -4,6 +4,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { INDEX_TAG } from "./brain-map";
 import { indexTitle, INDEXABLE } from "./index-utils";
 import { chatText } from "./pipeline.server";
+import { localDate } from "./tasks-utils";
 import { syncWikilinks } from "./wikilink-sync";
 
 type DB = SupabaseClient<Database>;
@@ -36,7 +37,7 @@ export async function draftIndex(db: DB, type: string) {
         const open = (tasks ?? [])
           .filter((x) => x.note_id === n.id)
           .map((x) => `${x.text}${x.due_date ? ` (${x.due_date})` : ""}`);
-        return `- [[${n.title}]] (atualizada ${n.updated_at.slice(0, 10)}; tags: ${n.tags.join(", ")}): ${n.summary ?? "(sem resumo)"}${open.length ? ` | Tarefas abertas: ${open.join("; ")}` : ""}`;
+        return `- [[${n.title}]] (atualizada ${localDate(n.updated_at)}; tags: ${n.tags.join(", ")}): ${n.summary ?? "(sem resumo)"}${open.length ? ` | Tarefas abertas: ${open.join("; ")}` : ""}`;
       })
       .join("\n");
     const body = await chatText(

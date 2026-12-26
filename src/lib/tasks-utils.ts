@@ -34,6 +34,32 @@ export function groupTasks<T extends { due_date: string | null }>(tasks: T[], to
   return out;
 }
 
+/** Texto da tarefa sem maiúsculas, acentos, pontuação e espaços a mais, para comparar. */
+function taskKey(text: string) {
+  const plain = text
+    .toLocaleLowerCase("pt-BR")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+  return plain || text.trim();
+}
+
+/** Das tarefas vindas da IA, só as que a nota ainda não tem (sem repetir dentro da própria leva). */
+export function newTasksOnly<T extends { text?: string | null }>(
+  incoming: T[],
+  existing: string[],
+) {
+  const seen = new Set(existing.map(taskKey));
+  return incoming.filter((t): t is T & { text: string } => {
+    if (!t.text?.trim()) return false;
+    const key = taskKey(t.text);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export const TZ = "America/Sao_Paulo";
 
 /** "YYYY-MM-DD" + "HH:MM" (horário de Brasília) → timestamptz. Null se inválido. */

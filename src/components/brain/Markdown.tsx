@@ -1,5 +1,7 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { useState } from "react";
+import { ImageIcon } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -8,6 +10,28 @@ import { normalizeTitle } from "@/lib/markdown-utils";
 import { useBrain } from "./app-context";
 import { TypeIcon } from "./type-meta";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+
+/**
+ * Imagem de outro site só carrega quando a pessoa toca. Carregar sozinha avisaria o site e, num texto
+ * escrito pela IA, o endereço da imagem poderia levar trechos das notas para fora.
+ */
+function ExternalImage({ src, alt }: { src: unknown; alt: string | undefined }) {
+  const [shown, setShown] = useState(false);
+  if (typeof src !== "string" || !/^https?:/i.test(src) || !URL.canParse(src)) return null;
+  if (shown) return <img src={src} alt={alt ?? ""} loading="lazy" referrerPolicy="no-referrer" />;
+  return (
+    <button
+      type="button"
+      onClick={() => setShown(true)}
+      className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-md border bg-panel px-3 text-left text-sm text-muted-foreground hover:text-foreground"
+    >
+      <ImageIcon className="size-4 shrink-0" aria-hidden />
+      <span className="truncate">
+        Mostrar imagem{alt ? ` “${alt}”` : ""} de {new URL(src).hostname}
+      </span>
+    </button>
+  );
+}
 
 function preprocess(md: string) {
   return md
@@ -100,8 +124,7 @@ export function Markdown({ content, onTag }: { content: string; onTag?: (t: stri
               </a>
             );
           },
-          img: ({ src, alt }) =>
-            typeof src === "string" && /^https?:/i.test(src) ? <img src={src} alt={alt ?? ""} loading="lazy" /> : null,
+          img: ({ src, alt }) => <ExternalImage src={src} alt={alt} />,
         }}
       >
         {preprocess(content)}
@@ -118,6 +141,7 @@ export function PlainMarkdown({ content }: { content: string }) {
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
+          img: ({ src, alt }) => <ExternalImage src={src} alt={alt} />,
           a: ({ href, children }) => (
             <a href={href && /^(https?:|mailto:)/i.test(href) ? href : undefined} target="_blank" rel="noreferrer noopener">
               {children}

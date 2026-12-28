@@ -10,8 +10,8 @@ export function contentSecurityPolicy(supabaseUrl: string | undefined) {
     "default-src 'self'",
     // 'unsafe-inline': o TanStack Start e o tema claro/escuro usam pequenos scripts dentro da página.
     "script-src 'self' 'unsafe-inline'",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' data: https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
     // Imagens de links capturados vêm de qualquer site.
     "img-src 'self' data: blob: https:",
     `media-src 'self' blob: ${db}`.trim(),

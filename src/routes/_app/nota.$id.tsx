@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Loader2, Pin, RefreshCw, Sparkles, Trash2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
@@ -20,6 +20,8 @@ import { useApp, useBrain } from "@/components/brain/app-context";
 import { Markdown } from "@/components/brain/Markdown";
 import { useDraftSync } from "@/hooks/use-draft-sync";
 import { withTimeout } from "@/lib/capture-client";
+import { readBackup } from "@/lib/draft-backup";
+import { isDeviceCopy } from "@/lib/offline-data";
 import { GenerateCardsButton } from "@/components/brain/GenerateCardsButton";
 import { ExpressButton } from "@/components/brain/ExpressButton";
 import { TypeIcon } from "@/components/brain/type-meta";
@@ -39,15 +41,37 @@ export const Route = createFileRoute("/_app/nota/$id")({
 
 function NotePage() {
   const { id } = Route.useParams();
+  return <NoteGate key={id} id={id} />;
+}
+
+/** Uma leitura mais velha que isto, ao abrir a nota, é confirmada no servidor antes de editar. */
+const EDITABLE_AGE_MS = 5 * 60_000;
+
+function subscribeOnline(onChange: () => void) {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+}
+
+/**
+ * Decide o que mostrar. O editor só abre com texto lido do servidor: editar uma cópia velha do
+ * aparelho apagaria o que foi escrito depois em outro lugar.
+ */
+export function NoteGate({ id }: { id: string }) {
   const full = useQuery(noteQuery(id));
   const note = full.data;
-  if (full.isLoading)
-    return (
-      <div className="p-8">
-        <Loader2 className="size-4 animate-spin" />
-      </div>
-    );
-  if (!note)
+  const online = useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
+  const [openedAt] = useState(() => Date.now());
+  const offline = !online || full.fetchStatus === "paused";
+
+  if (note === null)
     return (
       <div className="p-8 text-sm text-muted-foreground">
         Nota não encontrada.{" "}
@@ -56,7 +80,67 @@ function NotePage() {
         </Link>
       </div>
     );
-  return <NoteEditor key={note.id} note={note} />;
+  if (note === undefined) {
+    if (!offline && !full.isError && full.failureCount === 0)
+      return (
+        <div className="p-8">
+          <Loader2 className="size-4 animate-spin" />
+        </div>
+      );
+    const unsent = readBackup(id);
+    return (
+      <div className="mx-auto max-w-4xl p-4 text-sm md:p-8">
+        <p className="mb-3 text-muted-foreground">
+          Esta nota ainda não está neste aparelho. Abra uma vez com internet.
+        </p>
+        <Button variant="outline" className="h-11" onClick={() => void full.refetch()}>
+          Tentar de novo
+        </Button>
+        {unsent && (
+          <div className="mt-6">
+            <p className="mb-2 font-medium">Texto seu que ainda não foi enviado:</p>
+            <Markdown content={unsent.content} />
+          </div>
+        )}
+      </div>
+    );
+  }
+  const fresh =
+    !isDeviceCopy(noteQuery(id).queryKey, full.dataUpdatedAt) &&
+    full.dataUpdatedAt >= openedAt - EDITABLE_AGE_MS;
+  if (fresh) return <NoteEditor key={note.id} note={note} />;
+  return <DeviceCopy note={note} failed={offline || full.isError || full.failureCount > 0} />;
+}
+
+/** Só leitura: a cópia deste aparelho, enquanto o servidor não responde. */
+function DeviceCopy({ note, failed }: { note: Note; failed: boolean }) {
+  const backup = readBackup(note.id);
+  const unsent =
+    backup && (backup.title !== note.title || backup.content !== note.content) ? backup : null;
+  const shown = unsent ?? note;
+  return (
+    <div className="mx-auto max-w-4xl p-4 md:p-8">
+      {failed && (
+        <div
+          role="status"
+          className="mb-4 rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-sm"
+        >
+          Sem internet. Esta é a cópia deste aparelho: dá para ler, e a edição volta com a conexão.
+        </div>
+      )}
+      <div className="mb-3 flex items-center gap-2 text-xs text-muted-foreground">
+        <TypeIcon type={note.type} /> {typeLabel(note.type)}
+      </div>
+      <h1 className="mb-2 text-2xl font-semibold">{shown.title}</h1>
+      {unsent && <p className="mb-2 text-sm text-primary">Este texto seu ainda não foi enviado.</p>}
+      {note.summary && (
+        <p className="mb-4 border-l-2 border-primary pl-3 text-sm text-muted-foreground">
+          {note.summary}
+        </p>
+      )}
+      <Markdown content={shown.content || "*Nota vazia.*"} />
+    </div>
+  );
 }
 
 function Attachment({ note }: { note: Note }) {

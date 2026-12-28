@@ -16,9 +16,19 @@ const META_COLS =
   "id,title,summary,type,tags,source_kind,attachment_path,source_url,og_image,status,progress,error_message,entities,is_shared,share_token,pinned,daily_date,created_at,updated_at";
 const NOTE_COLS = `${META_COLS},content`;
 
+/**
+ * Sem acesso válido, o banco responde "nada" em vez de erro, e esse vazio apagaria a cópia do aparelho.
+ * Acontece quando a renovação do acesso falha por causa da internet.
+ */
+async function requireSession() {
+  const { data, error } = await supabase.auth.getSession();
+  if (!data.session) throw error ?? new Error("Sem acesso às notas agora. Tente de novo.");
+}
+
 async function fetchAll<T>(
   build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
 ) {
+  await requireSession();
   const out: T[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await build(from, from + 999);
@@ -47,6 +57,7 @@ export const noteQuery = (id: string) =>
   queryOptions({
     queryKey: ["note", id],
     queryFn: async () => {
+      await requireSession();
       const { data, error } = await supabase
         .from("notes")
         .select(NOTE_COLS)
